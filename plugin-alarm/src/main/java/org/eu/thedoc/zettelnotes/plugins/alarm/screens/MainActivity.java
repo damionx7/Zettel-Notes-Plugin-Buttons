@@ -87,7 +87,7 @@ public class MainActivity
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
     setContentView(R.layout.activity_main);
-    setTitle(R.string.title_events_calendar);
+    setTitle(R.string.title_alarms);
 
     if (savedInstanceState != null) {
       mCurrentTab = savedInstanceState.getInt(STATE_TAB, TAB_UPCOMING);
