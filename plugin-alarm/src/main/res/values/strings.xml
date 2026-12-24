@@ -1,3 +1,77 @@
 <resources>
     <string name="app_name">ZN Plugin Alarm</string>
+    <string name="title_events_calendar">Events &amp; Calendar</string>
+
+    <!-- Tabs -->
+    <string name="tab_upcoming">Upcoming</string>
+    <string name="tab_calendar">Calendar</string>
+    <string name="tab_all">All</string>
+
+    <!-- Filters -->
+    <string name="filter_all">All</string>
+    <string name="filter_events">Events</string>
+    <string name="filter_tasks">Tasks</string>
+
+    <!-- Sections -->
+    <string name="section_overdue">Overdue</string>
+    <string name="section_today">Today</string>
+    <string name="section_tomorrow">Tomorrow</string>
+    <string name="section_this_week">This Week</string>
+    <string name="section_later">Later</string>
+
+    <!-- Calendar -->
+    <string name="action_today">Today</string>
+    <string name="cd_previous_month">Previous month</string>
+    <string name="cd_next_month">Next month</string>
+    <string name="empty_day_events">No events on %1$s</string>
+    <string name="empty_upcoming">No upcoming events</string>
+    <string name="empty_all">No scheduled events found.\nAdd [scheduled]: &lt;YYYY-MM-DD HH:mm&gt; in a note to get started.</string>
+    <string name="search_hint">Search events, notes, or repos</string>
+
+    <!-- Actions -->
+    <string name="action_done">Done</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_allow">Allow</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_submit">Save</string>
+    <string name="confirm_delete_title">Remove event?</string>
+    <string name="confirm_delete_message">This will comment out the scheduled block in the note and cancel its reminder.</string>
+
+    <!-- Notifications -->
+    <string name="notification_channel_scanner">Event Scanner</string>
+    <string name="notification_channel_reminder">Reminders</string>
+    <string name="notification_scanning_title">Updating events</string>
+    <string name="notification_reminder_ticker">Reminder</string>
+
+    <!-- Permissions -->
+    <string name="perm_broadcast_message">Allow access to Zettel Notes so tapping events can open their notes.</string>
+    <string name="perm_notifications_message">Enable notifications so event reminders can alert you.</string>
+    <string name="perm_exact_alarm_message">Allow exact alarms for on-time reminders. Otherwise reminders may be delayed.</string>
+
+    <!-- Labels -->
+    <string name="label_all_day">All day</string>
+    <string name="label_event_default">Event</string>
+    <string name="picker_title">Schedule event</string>
+    <string name="picker_hint_date">Date (YYYY-MM-DD)</string>
+    <string name="picker_hint_datetime">Date &amp; time (YYYY-MM-DD HH:mm)</string>
+    <string name="picker_all_day">All day</string>
+    <string name="picker_date">Date</string>
+    <string name="picker_time">Time</string>
+    <string name="picker_repeat">Repeat</string>
+    <string name="picker_error_invalid_date">Use YYYY-MM-DD format</string>
+    <string name="picker_error_invalid_datetime">Use YYYY-MM-DD HH:mm format</string>
+    <string name="chip_today">Today</string>
+    <string name="chip_tomorrow">Tomorrow</string>
+    <string name="chip_next_hour">+1 hour</string>
+    <string name="chip_next_week">Next week</string>
+    <string name="chip_next_month">Next month</string>
+    <string name="chip_morning">Morning</string>
+    <string name="chip_afternoon">Afternoon</string>
+    <string name="chip_evening">Evening</string>
+    <string name="chip_night">Night</string>
+    <string name="repeat_none">None</string>
+    <string name="repeat_daily">Daily</string>
+    <string name="repeat_weekly">Weekly</string>
+    <string name="repeat_monthly">Monthly</string>
+    <string name="repeat_yearly">Yearly</string>
 </resources>

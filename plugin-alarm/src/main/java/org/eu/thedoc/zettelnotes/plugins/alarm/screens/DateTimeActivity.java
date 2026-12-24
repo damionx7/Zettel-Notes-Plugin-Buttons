@@ -2,7 +2,6 @@ package org.eu.thedoc.zettelnotes.plugins.alarm.screens;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.util.Log;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import org.eu.thedoc.zettelnotes.plugins.alarm.R;
@@ -15,29 +14,26 @@ public class DateTimeActivity
   public static final String EXTRAS_INDEXES = "extras-indexes";
 
   @Override
-  public void onCreate(
-      @Nullable Bundle savedInstanceState) {
+  public void onCreate(@Nullable Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
-    Log.v(getClass().getName(), "onCreate");
-
     setContentView(R.layout.date_time_activity);
 
-    String text = getIntent().getStringExtra(EXTRAS_TEXT);
-    //show dialog
     if (savedInstanceState == null) {
+      String text = getIntent() != null ? getIntent().getStringExtra(EXTRAS_TEXT) : null;
       DateTimeDialogFragment fragment = DateTimeDialogFragment.getInstance(text);
       fragment.show(getSupportFragmentManager(), "DATE_TIME_DIALOG");
     }
   }
 
   private int[] getIndexes() {
-    return getIntent().getIntArrayExtra(EXTRAS_INDEXES);
+    return getIntent() != null ? getIntent().getIntArrayExtra(EXTRAS_INDEXES) : null;
   }
 
   @Override
-  public void onDateTimeDialogInsertClick(String text) {
-    text = String.format("[scheduled]: <%s>", text);
-    setResult(RESULT_OK, new Intent().putExtra(EXTRAS_TEXT, text).putExtra(EXTRAS_INDEXES, getIndexes()));
+  public void onDateTimeDialogInsertClick(String formattedHeader) {
+    setResult(RESULT_OK, new Intent()
+        .putExtra(EXTRAS_TEXT, formattedHeader)
+        .putExtra(EXTRAS_INDEXES, getIndexes()));
     finish();
   }
 

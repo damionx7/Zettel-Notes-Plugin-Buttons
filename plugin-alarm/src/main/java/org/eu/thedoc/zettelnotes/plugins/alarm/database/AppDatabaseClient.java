@@ -5,13 +5,15 @@ import androidx.room.Room;
 
 public class AppDatabaseClient {
 
-  public final static String DB_NAME = "_plugin_alarm";
+  public static final String DB_NAME = "_plugin_alarm";
   private static volatile AppDatabaseClient sInstance;
   private final AppDatabase mAppDatabase;
 
   private AppDatabaseClient(Context context) {
-    mAppDatabase = Room.databaseBuilder(context, AppDatabase.class, DB_NAME).fallbackToDestructiveMigration().addMigrations(
-        AppDatabase.MIGRATIONS).build();
+    mAppDatabase = Room
+        .databaseBuilder(context.getApplicationContext(), AppDatabase.class, DB_NAME)
+        .addMigrations(AppDatabase.MIGRATIONS)
+        .build();
   }
 
   public static AppDatabaseClient getInstance(Context context) {
@@ -30,5 +32,4 @@ public class AppDatabaseClient {
   public AppDatabase getAppDatabase() {
     return mAppDatabase;
   }
-
 }

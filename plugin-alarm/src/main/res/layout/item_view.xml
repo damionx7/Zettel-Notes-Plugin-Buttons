@@ -1,84 +1,106 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.cardview.widget.CardView android:id="@+id/card_view"
-   xmlns:android="http://schemas.android.com/apk/res/android"
-   xmlns:app="http://schemas.android.com/apk/res-auto"
-   android:layout_width="match_parent"
-   android:layout_height="wrap_content"
-   app:cardUseCompatPadding="true">
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/card_view"
+    style="?attr/materialCardViewElevatedStyle"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="12dp"
+    android:layout_marginTop="4dp"
+    android:layout_marginEnd="12dp"
+    android:layout_marginBottom="4dp"
+    android:clickable="true"
+    android:focusable="true"
+    app:cardCornerRadius="12dp">
 
     <androidx.constraintlayout.widget.ConstraintLayout
-       android:layout_width="match_parent"
-       android:layout_height="wrap_content"
-       android:padding="8dp">
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="12dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="4dp"
+        android:paddingBottom="10dp">
 
-        <androidx.appcompat.widget.AppCompatTextView
-           android:id="@+id/text_view_text"
-           android:layout_width="0dp"
-           android:layout_height="wrap_content"
-           app:layout_constraintTop_toTopOf="parent"
-           app:layout_constraintStart_toStartOf="parent"
-           android:padding="8dp"
-           app:layout_constraintEnd_toEndOf="parent" />
+        <TextView
+            android:id="@+id/text_view_time"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:drawablePadding="6dp"
+            android:gravity="center_vertical"
+            android:textAppearance="?attr/textAppearanceLabelMedium"
+            android:textColor="?attr/colorPrimary"
+            app:drawableStartCompat="@drawable/ic_time"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <TextView
+            android:id="@+id/text_view_repeat"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:textAppearance="?attr/textAppearanceLabelSmall"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:visibility="gone"
+            app:layout_constraintBaseline_toBaselineOf="@id/text_view_time"
+            app:layout_constraintStart_toEndOf="@id/text_view_time" />
+
+        <TextView
+            android:id="@+id/text_view_text"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:layout_marginEnd="4dp"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textAppearance="?attr/textAppearanceBodyLarge"
+            android:textColor="?attr/colorOnSurface"
+            app:layout_constraintEnd_toStartOf="@id/buttonCheck"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/text_view_time" />
+
+        <TextView
+            android:id="@+id/text_view_meta"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:layout_marginEnd="4dp"
+            android:drawablePadding="6dp"
+            android:ellipsize="end"
+            android:gravity="center_vertical"
+            android:maxLines="1"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            app:drawableStartCompat="@drawable/ic_file"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/buttonCheck"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/text_view_text" />
 
         <androidx.appcompat.widget.AppCompatImageButton
-           android:id="@+id/buttonCheck"
-           android:layout_width="48dp"
-           android:layout_height="48dp"
-           app:srcCompat="@drawable/ic_notification_check"
-           android:background="?selectableItemBackground"
-           android:cropToPadding="false"
-           android:padding="8dp"
-           app:layout_constraintBottom_toBottomOf="parent"
-           android:contentDescription="Check Task"
-           app:layout_constraintEnd_toStartOf="@+id/buttonDelete" />
+            android:id="@+id/buttonCheck"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/action_done"
+            android:padding="10dp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/buttonDelete"
+            app:layout_constraintTop_toTopOf="parent"
+            app:srcCompat="@drawable/ic_notification_check"
+            app:tint="?attr/colorPrimary" />
+
         <androidx.appcompat.widget.AppCompatImageButton
-           android:id="@+id/buttonDelete"
-           android:layout_width="48dp"
-           android:layout_height="48dp"
-           app:srcCompat="@drawable/ic_delete"
-           app:layout_constraintEnd_toEndOf="parent"
-           android:background="?selectableItemBackground"
-           android:cropToPadding="false"
-           android:padding="8dp"
-           app:layout_constraintBottom_toBottomOf="parent"
-           android:contentDescription="Delete" />
-
-        <androidx.appcompat.widget.AppCompatTextView
-           android:id="@+id/text_view_category"
-           android:layout_width="match_parent"
-           android:layout_height="wrap_content"
-           app:layout_constraintStart_toStartOf="parent"
-           app:layout_constraintTop_toBottomOf="@id/text_view_text"
-           app:layout_constraintEnd_toEndOf="parent"
-           android:padding="4dp"
-           app:drawableLeftCompat="@drawable/ic_category"
-           android:drawablePadding="8dp"
-           android:gravity="center_vertical" />
-
-        <androidx.appcompat.widget.AppCompatTextView
-           android:id="@+id/text_view_file"
-           android:layout_width="match_parent"
-           android:layout_height="wrap_content"
-           app:layout_constraintTop_toBottomOf="@id/text_view_category"
-           app:layout_constraintStart_toStartOf="parent"
-           app:layout_constraintEnd_toEndOf="parent"
-           android:padding="4dp"
-           app:drawableLeftCompat="@drawable/ic_file"
-           android:drawablePadding="8dp"
-           android:gravity="center_vertical" />
-
-        <androidx.appcompat.widget.AppCompatTextView
-           android:id="@+id/text_view_calendar"
-           android:layout_width="0dp"
-           android:layout_height="wrap_content"
-           app:layout_constraintTop_toBottomOf="@id/text_view_file"
-           app:layout_constraintStart_toStartOf="parent"
-           android:padding="4dp"
-           app:drawableLeftCompat="@drawable/ic_time"
-           android:drawablePadding="8dp"
-           android:gravity="center_vertical"
-           app:layout_constraintEnd_toStartOf="@+id/buttonCheck" />
-
+            android:id="@+id/buttonDelete"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/action_delete"
+            android:padding="10dp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:srcCompat="@drawable/ic_delete"
+            app:tint="?attr/colorOnSurfaceVariant" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
-</androidx.cardview.widget.CardView>
+</com.google.android.material.card.MaterialCardView>

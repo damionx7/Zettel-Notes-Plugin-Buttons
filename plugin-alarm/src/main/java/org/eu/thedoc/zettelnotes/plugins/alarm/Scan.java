@@ -6,10 +6,13 @@ import java.util.ArrayList;
 import java.util.List;
 import org.eu.thedoc.zettelnotes.interfaces.ScanInterface;
 import org.eu.thedoc.zettelnotes.plugins.alarm.screens.DatabaseService;
+import org.eu.thedoc.zettelnotes.plugins.alarm.utils.KnownAlarmsStore;
 import org.eu.thedoc.zettelnotes.plugins.alarm.utils.RegexHelper;
 
 public class Scan
     extends ScanInterface {
+
+  private static final String TAG = "AlarmScan";
 
   @Override
   public String getName() {
@@ -21,11 +24,12 @@ public class Scan
     return new Listener() {
       @Override
       public boolean onScanText(Context context, String category, String fileUri, String fileTitle, String text) {
-        Log.v(getClass().getName(), "onScanText " + fileUri);
-        //send broadcast only if alarms found
-        if (RegexHelper.matches(text)) {
-          DatabaseService.startService(context, category, fileTitle, fileUri, text);
-          return true;
+        boolean hasMatch = RegexHelper.matches(text);
+        boolean hadStoredAlarms = KnownAlarmsStore.contains(context, fileUri);
+        if (hasMatch || hadStoredAlarms) {
+          Log.v(TAG, "Scheduling alarm scan (hasMatch=" + hasMatch + ", hadStored=" + hadStoredAlarms + ")");
+          DatabaseService.startService(context, category, fileTitle, fileUri, text != null ? text : "");
+          return hasMatch;
         }
         return false;
       }
@@ -37,12 +41,11 @@ public class Scan
 
       @Override
       public void onDeleteUris(Context context, String category, List<String> fileUris) {
-        Log.v(getClass().getName(), "onDeleteUris");
-        if (!fileUris.isEmpty()) {
+        if (fileUris != null && !fileUris.isEmpty()) {
+          Log.v(TAG, "Deleting alarms for " + fileUris.size() + " URIs");
           DatabaseService.startService(context, category, new ArrayList<>(fileUris));
         }
       }
     };
   }
-
 }
