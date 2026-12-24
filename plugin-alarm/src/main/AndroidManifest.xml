@@ -69,6 +69,16 @@
            android:exported="false" />
 
         <receiver
+           android:name=".screens.AlarmScanReceiver"
+           android:exported="true"
+           android:permission="android.permission.FOREGROUND_SERVICE">
+            <intent-filter>
+                <action android:name="org.eu.thedoc.zettelnotes.plugins.alarm.ACTION_SCAN" />
+                <action android:name="org.eu.thedoc.zettelnotes.plugins.alarm.ACTION_DELETE_URIS" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
            android:name=".screens.SystemEventReceiver"
            android:exported="false">
             <intent-filter>

@@ -13,11 +13,9 @@ import java.util.concurrent.Executors;
 import org.eu.thedoc.zettelnotes.plugins.alarm.parser.RecurrenceRule;
 import org.eu.thedoc.zettelnotes.plugins.alarm.utils.AlarmHelper;
 import org.eu.thedoc.zettelnotes.plugins.alarm.utils.DateTimeHelper;
-import org.eu.thedoc.zettelnotes.plugins.alarm.utils.KnownAlarmsStore;
 
 /**
- * Serialized repository for alarm persistence, {@code AlarmManager} scheduling,
- * and {@link KnownAlarmsStore} synchronization.
+ * Serialized repository for alarm persistence and {@code AlarmManager} scheduling.
  * <p>
  * All mutations run FIFO on a single background executor so rapid multi-note scans
  * are never dropped.
@@ -31,14 +29,13 @@ public class DatabaseRepository {
     return t;
   });
 
-  private final Context mAppContext;
   private final AlarmModelDao mDao;
   private final AlarmHelper mAlarmHelper;
 
   public DatabaseRepository(@NonNull Context context) {
-    mAppContext = context.getApplicationContext();
-    mDao = AppDatabaseClient.getInstance(mAppContext).getAppDatabase().mAlarmModelDao();
-    mAlarmHelper = new AlarmHelper(mAppContext);
+    Context appContext = context.getApplicationContext();
+    mDao = AppDatabaseClient.getInstance(appContext).getAppDatabase().mAlarmModelDao();
+    mAlarmHelper = new AlarmHelper(appContext);
   }
 
   public LiveData<List<AlarmModel>> observeAll() {
@@ -66,7 +63,6 @@ public class DatabaseRepository {
         if (!models.isEmpty()) {
           scheduleAndInsert(models);
         }
-        syncKnownUri(fileUri);
       } catch (Exception e) {
         Log.e(TAG, "replaceForNote failed", e);
       } finally {
@@ -87,9 +83,6 @@ public class DatabaseRepository {
           List<AlarmModel> models = mDao.get(category, uris);
           mAlarmHelper.unschedule(models);
           mDao.delete(models);
-          for (String uri : uris) {
-            syncKnownUri(uri);
-          }
         }
       } catch (Exception e) {
         Log.e(TAG, "deleteAll failed", e);
@@ -106,9 +99,6 @@ public class DatabaseRepository {
       try {
         mAlarmHelper.unschedule(model);
         mDao.deleteById(model.getId());
-        if (model.getFileUri() != null) {
-          syncKnownUri(model.getFileUri());
-        }
       } catch (Exception e) {
         Log.e(TAG, "delete failed", e);
       }
@@ -122,9 +112,6 @@ public class DatabaseRepository {
         if (model != null) {
           mAlarmHelper.unschedule(model);
           mDao.deleteById(alarmId);
-          if (model.getFileUri() != null) {
-            syncKnownUri(model.getFileUri());
-          }
         }
       } catch (Exception e) {
         Log.e(TAG, "markDoneById failed", e);
@@ -185,7 +172,6 @@ public class DatabaseRepository {
             mAlarmHelper.schedule(model);
           }
         }
-        KnownAlarmsStore.replaceAll(mAppContext, mDao.getAllFileUris());
       } catch (Exception e) {
         Log.e(TAG, "rescheduleAll failed", e);
       } finally {
@@ -211,15 +197,6 @@ public class DatabaseRepository {
     if (!previousModels.isEmpty()) {
       mAlarmHelper.unschedule(previousModels);
       mDao.delete(previousModels);
-    }
-  }
-
-  @WorkerThread
-  private void syncKnownUri(@NonNull String fileUri) {
-    if (mDao.countByFileUri(fileUri) > 0) {
-      KnownAlarmsStore.add(mAppContext, fileUri);
-    } else {
-      KnownAlarmsStore.remove(mAppContext, fileUri);
     }
   }
 }

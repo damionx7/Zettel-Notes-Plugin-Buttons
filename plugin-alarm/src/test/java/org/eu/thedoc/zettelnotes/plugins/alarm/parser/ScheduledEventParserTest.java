@@ -102,4 +102,29 @@ public class ScheduledEventParserTest {
     Assertions.assertNotNull(h2);
     Assertions.assertTrue(h2.allDay);
   }
+
+  @Test
+  void parsesInlineSameLineAndIndentedEvents() {
+    String note = ""
+        + "  [scheduled]: <2026-12-25 10:00>\n"
+        + "  Indented event\n"
+        + "[scheduled]: <2026-12-25 14:00> Dentist appointment\n"
+        + "- [ ] Chemistry class [scheduled]: <2026-12-25 22:00>\n"
+        + "Call mom [scheduled]:<2026-12-26>\n";
+
+    List<ParsedEvent> events = ScheduledEventParser.parse(note);
+    Assertions.assertEquals(4, events.size());
+
+    Assertions.assertEquals("Indented event", events.get(0).displayText);
+    Assertions.assertEquals("Dentist appointment", events.get(1).displayText);
+    Assertions.assertEquals(LocalTime.of(14, 0), events.get(1).time);
+
+    Assertions.assertTrue(events.get(2).isTask);
+    Assertions.assertFalse(events.get(2).isCompleted);
+    Assertions.assertEquals("Chemistry class", events.get(2).displayText);
+    Assertions.assertEquals(events.get(2).rawBlock, note.substring(events.get(2).lineStart, events.get(2).lineEnd));
+
+    Assertions.assertTrue(events.get(3).allDay);
+    Assertions.assertEquals("Call mom", events.get(3).displayText);
+  }
 }
