@@ -1,75 +1,69 @@
 package org.eu.thedoc.zettelnotes.plugins.alarm.utils;
 
-import android.util.Log;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.List;
-import java.util.regex.Matcher;
 import org.eu.thedoc.zettelnotes.plugins.alarm.database.AlarmModel;
-import org.eu.thedoc.zettelnotes.plugins.base.utils.PatternUtils.Regex;
+import org.eu.thedoc.zettelnotes.plugins.alarm.parser.ScheduledEventParser;
+import org.eu.thedoc.zettelnotes.plugins.alarm.parser.ScheduledEventParser.ParsedEvent;
 
-public class RegexHelper {
+/**
+ * Adapter converting {@link ScheduledEventParser} results into Room {@link AlarmModel} entities.
+ */
+public final class RegexHelper {
 
-  private RegexHelper() {}
-
-  public static boolean matches(String text) {
-    Matcher matcher = Regex.ALARM.pattern.matcher(text);
-    return matcher.find();
+  private RegexHelper() {
   }
 
-  public static List<AlarmModel> parse(String category, String fileTitle, String fileUri, String content) {
+  public static boolean matches(@Nullable String text) {
+    return ScheduledEventParser.hasScheduledSyntax(text);
+  }
+
+  @NonNull
+  public static List<AlarmModel> parse(
+      @Nullable String category,
+      @Nullable String fileTitle,
+      @Nullable String fileUri,
+      @Nullable String content) {
     List<AlarmModel> models = new ArrayList<>();
-    Matcher matcher = Regex.ALARM.pattern.matcher(content);
-    while (matcher.find()) {
+    if (content == null || content.isEmpty()) {
+      return models;
+    }
+
+    LocalDateTime now = DateTimeHelper.getCurrentLocalDateTime();
+    List<ParsedEvent> parsedEvents = ScheduledEventParser.parse(content);
+    for (ParsedEvent event : parsedEvents) {
       AlarmModel model = new AlarmModel();
-      model.setType(AlarmModel.TYPE_NOTE);
-      model.setCategory(category);
-      model.setFileTitle(fileTitle);
-      model.setFileUri(fileUri);
-      //calendar
-      String calendar = matcher.group(1);
-      try {
-        //Logger.err("ALARM::regex::calendar", calendar);
-        Calendar parsedCalendar = DateTimeHelper.getCalendar(calendar);
-        if (parsedCalendar != null) {
-          model.setCalendar(parsedCalendar);
-        } else {
-          Log.e("RegexHelper", String.format("Parsed Calendar Null Date Format %s", calendar));
-          continue;
+      model.setCategory(category != null ? category : "");
+      model.setFileTitle(fileTitle != null ? fileTitle : "");
+      model.setFileUri(fileUri != null ? fileUri : "");
+      model.setType(event.isTask ? AlarmModel.TYPE_TASK : AlarmModel.TYPE_NOTE);
+      model.setChecked(event.isCompleted);
+      model.setText(event.rawBlock);
+      model.setRawBlock(event.rawBlock);
+      model.setDisplayText(event.displayText);
+      model.setEventDate(event.getDateInt());
+      model.setMinuteOfDay(event.getMinuteOfDay());
+      model.setAllDay(event.allDay);
+      model.setLineStart(event.lineStart);
+      model.setLineEnd(event.lineEnd);
+      model.setIndexes(new int[]{event.lineStart, event.lineEnd});
+
+      LocalDateTime trigger = event.getTriggerLocalDateTime();
+      if (event.recurrence != null) {
+        model.setRecurrence(event.recurrence.toNormalizedString());
+        if (!event.isCompleted && !trigger.isAfter(now)) {
+          trigger = event.recurrence.nextAfter(trigger, now);
         }
-      } catch (Exception e) {
-        Log.e(e.getClass().getName(), e.toString());
-        continue;
       }
-      //recurrence if set
-      String recurrence = matcher.group(2);
-      if (recurrence != null && !recurrence.isEmpty()) {
-        model.setRecurrence(matcher.group(3));
-      }
-      //text if present
-      String text = matcher.group(5);
-      if (text != null && !text.isEmpty()) {
-        //check if task
-        checkIfTask(model, text);
-        //model.setText(text);
-        //model.setIndexes(new int[]{matcher.start(5), matcher.end(5)});
-      }
-      model.setText(matcher.group());
-      model.setIndexes(new int[]{matcher.start(), matcher.end()});
+      long triggerMillis = DateTimeHelper.toEpochMillis(trigger);
+      model.setCalendar(DateTimeHelper.toCalendar(event.getTriggerLocalDateTime()));
+      model.setNextTriggerMillis(triggerMillis);
 
       models.add(model);
     }
     return models;
-  }
-
-  private static void checkIfTask(AlarmModel model, String text) {
-    Matcher matcher = Regex.TASK.pattern.matcher(text);
-    if (matcher.find()) {
-      model.setType(AlarmModel.TYPE_TASK);
-      String checkedString = matcher.group(2);
-      if (checkedString != null) {
-        model.setChecked(checkedString.equalsIgnoreCase("x"));
-      }
-    }
   }
 }

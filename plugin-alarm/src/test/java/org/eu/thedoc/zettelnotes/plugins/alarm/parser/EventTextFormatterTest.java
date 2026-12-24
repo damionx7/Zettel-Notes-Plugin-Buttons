@@ -1,0 +1,33 @@
+package org.eu.thedoc.zettelnotes.plugins.alarm.parser;
+
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+
+public class EventTextFormatterTest {
+
+  @Test
+  void formatsHeaders() {
+    Assertions.assertEquals(
+        "[scheduled]: <2026-12-25>",
+        EventTextFormatter.formatScheduledHeader("2026-12-25", null, null));
+    Assertions.assertEquals(
+        "[scheduled]: <2026-12-25 22:00 +1w>",
+        EventTextFormatter.formatScheduledHeader("2026-12-25", "22:00", ".+1w"));
+  }
+
+  @Test
+  void commentsAndChecksBothDashAndStarTasks() {
+    Assertions.assertEquals(
+        "%%[scheduled]: <2026-12-25 22:00>%%\nChemistry class",
+        EventTextFormatter.commentOut("[scheduled]: <2026-12-25 22:00>\nChemistry class"));
+    Assertions.assertEquals(
+        "%%[scheduled]: <2026-12-25>%%",
+        EventTextFormatter.commentOut("[scheduled]: <2026-12-25>"));
+    Assertions.assertEquals(
+        "%%[scheduled]: <2026-12-25 22:00>%%\n- [x] Submit lab",
+        EventTextFormatter.markTaskDone("[scheduled]: <2026-12-25 22:00>\n- [ ] Submit lab"));
+    Assertions.assertEquals(
+        "%%[scheduled]: <2026-12-25 22:00>%%\n* [x] Submit lab",
+        EventTextFormatter.markTaskDone("[scheduled]: <2026-12-25 22:00>\n* [ ] Submit lab"));
+  }
+}

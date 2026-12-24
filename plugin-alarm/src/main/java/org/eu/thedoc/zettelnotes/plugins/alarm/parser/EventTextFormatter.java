@@ -1,0 +1,87 @@
+package org.eu.thedoc.zettelnotes.plugins.alarm.parser;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Formats, toggles, and comments out {@code [scheduled]:} blocks in Markdown notes.
+ */
+public final class EventTextFormatter {
+
+  private static final Pattern TASK_UNCHECKED = Pattern.compile("^([ \\t]*[-*]\\s)\\[ \\](\\s.*)$");
+
+  private EventTextFormatter() {
+  }
+
+  @NonNull
+  public static String formatScheduledHeader(@NonNull String datePart, @Nullable String timePart, @Nullable String recurrence) {
+    StringBuilder sb = new StringBuilder("[scheduled]: <").append(datePart.trim());
+    if (timePart != null && !timePart.trim().isEmpty()) {
+      sb.append(' ').append(timePart.trim());
+    }
+    if (recurrence != null && !recurrence.trim().isEmpty()) {
+      RecurrenceRule rule = RecurrenceRule.parse(recurrence);
+      if (rule != null) {
+        sb.append(' ').append(rule.toNormalizedString());
+      }
+    }
+    sb.append('>');
+    return sb.toString();
+  }
+
+  /**
+   * Comments out a scheduled block using Obsidian comment syntax ({@code %%...%%}),
+   * preserving an optional body line below the header.
+   */
+  @NonNull
+  public static String commentOut(@Nullable String rawBlock) {
+    if (rawBlock == null || rawBlock.isEmpty()) {
+      return "";
+    }
+    String normalized = rawBlock.replace("\r\n", "\n");
+    int newline = normalized.indexOf('\n');
+    if (newline >= 0) {
+      String header = normalized.substring(0, newline);
+      String body = normalized.substring(newline + 1);
+      if (body.isEmpty()) {
+        return "%%" + header + "%%";
+      }
+      return "%%" + header + "%%\n" + body;
+    }
+    return "%%" + normalized + "%%";
+  }
+
+  /**
+   * Comments out the scheduled header and checks off a markdown task ({@code - [ ]} or {@code * [ ]})
+   * on the body line.
+   */
+  @NonNull
+  public static String markTaskDone(@Nullable String rawBlock) {
+    if (rawBlock == null || rawBlock.isEmpty()) {
+      return "";
+    }
+    String normalized = rawBlock.replace("\r\n", "\n");
+    int newline = normalized.indexOf('\n');
+    if (newline < 0) {
+      return commentOut(normalized);
+    }
+    String header = normalized.substring(0, newline);
+    String body = normalized.substring(newline + 1);
+    Matcher matcher = TASK_UNCHECKED.matcher(body);
+    if (matcher.matches()) {
+      body = matcher.group(1) + "[x]" + matcher.group(2);
+    }
+    return "%%" + header + "%%\n" + body;
+  }
+
+  /**
+   * Strips a leading Markdown task checkbox prefix (e.g. {@code - [ ] } or {@code * [x] })
+   * for concise display in event cards.
+   */
+  @NonNull
+  public static String stripTaskPrefix(@NonNull String line) {
+    return line.replaceFirst("^[ \\t]*[-*]\\s\\[[ xX]\\]\\s+", "").trim();
+  }
+}

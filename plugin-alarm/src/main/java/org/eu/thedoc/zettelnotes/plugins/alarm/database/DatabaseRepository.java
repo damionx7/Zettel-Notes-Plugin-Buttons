@@ -2,127 +2,224 @@ package org.eu.thedoc.zettelnotes.plugins.alarm.database;
 
 import android.content.Context;
 import android.util.Log;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.WorkerThread;
 import androidx.lifecycle.LiveData;
-import androidx.paging.Pager;
-import androidx.paging.PagingConfig;
-import androidx.paging.PagingData;
-import androidx.paging.PagingLiveData;
-import java.util.ArrayList;
-import java.util.Calendar;
+import java.time.LocalDateTime;
 import java.util.List;
-import java.util.TimeZone;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.locks.Lock;
-import java.util.concurrent.locks.ReentrantLock;
+import org.eu.thedoc.zettelnotes.plugins.alarm.parser.RecurrenceRule;
 import org.eu.thedoc.zettelnotes.plugins.alarm.utils.AlarmHelper;
+import org.eu.thedoc.zettelnotes.plugins.alarm.utils.DateTimeHelper;
+import org.eu.thedoc.zettelnotes.plugins.alarm.utils.KnownAlarmsStore;
 
+/**
+ * Serialized repository for alarm persistence, {@code AlarmManager} scheduling,
+ * and {@link KnownAlarmsStore} synchronization.
+ * <p>
+ * All mutations run FIFO on a single background executor so rapid multi-note scans
+ * are never dropped.
+ */
 public class DatabaseRepository {
 
-  private static final ConcurrentHashMap<String, Lock> mHashMap = new ConcurrentHashMap<>();
-  private static final String LOCK_KEY_SCAN = "key_scan";
-  private static final String LOCK_KEY_DELETE = "key_delete";
+  private static final String TAG = "DatabaseRepository";
+  private static final ExecutorService sExecutor = Executors.newSingleThreadExecutor(r -> {
+    Thread t = new Thread(r, "plugin-alarm-db");
+    t.setDaemon(true);
+    return t;
+  });
 
+  private final Context mAppContext;
   private final AlarmModelDao mDao;
-  private final ExecutorService mDiskIO;
-  private final PagingConfig mPagingConfig;
   private final AlarmHelper mAlarmHelper;
 
-  public DatabaseRepository(Context context) {
-    mDao = AppDatabaseClient.getInstance(context).getAppDatabase().mAlarmModelDao();
-    mDiskIO = Executors.newFixedThreadPool(3);
-    mPagingConfig = new PagingConfig(20, 40, true, 20, 200, 200);
-    mAlarmHelper = new AlarmHelper(context);
+  public DatabaseRepository(@NonNull Context context) {
+    mAppContext = context.getApplicationContext();
+    mDao = AppDatabaseClient.getInstance(mAppContext).getAppDatabase().mAlarmModelDao();
+    mAlarmHelper = new AlarmHelper(mAppContext);
   }
 
-  public LiveData<PagingData<AlarmModel>> getLiveData() {
-    return PagingLiveData.getLiveData(new Pager<>(mPagingConfig, mDao::get));
+  public LiveData<List<AlarmModel>> observeAll() {
+    return mDao.observeAll();
   }
 
-  public void addAll(String category, String fileUri, List<AlarmModel> models) {
-    if (models.isEmpty()) {
-      return;
-    }
-    mDiskIO.execute(() -> {
-      Lock currentLock = mHashMap.computeIfAbsent(LOCK_KEY_SCAN, s -> new ReentrantLock());
-      if (currentLock.tryLock()) {
-        try {
-          unScheduleAndDelete(category, fileUri);
+  @WorkerThread
+  @Nullable
+  public AlarmModel getByIdSync(int id) {
+    return mDao.getById(id);
+  }
+
+  /**
+   * Atomically replaces all alarms for {@code (category, fileUri)}.
+   * Passing an empty {@code models} list clears stale alarms and unschedules them.
+   */
+  public void replaceForNote(
+      @NonNull String category,
+      @NonNull String fileUri,
+      @NonNull List<AlarmModel> models,
+      @Nullable Runnable onComplete) {
+    sExecutor.execute(() -> {
+      try {
+        unscheduleAndDelete(category, fileUri);
+        if (!models.isEmpty()) {
           scheduleAndInsert(models);
-        } finally {
-          currentLock.unlock();
-          mHashMap.remove(LOCK_KEY_SCAN);
         }
-      } else {
-        Log.v(getClass().getName(), "addAll already running");
+        syncKnownUri(fileUri);
+      } catch (Exception e) {
+        Log.e(TAG, "replaceForNote failed", e);
+      } finally {
+        if (onComplete != null) {
+          onComplete.run();
+        }
       }
     });
   }
 
-  public void deleteAll(String category, ArrayList<String> uris) {
-    if (uris.isEmpty()) {
+  public void deleteAll(
+      @NonNull String category,
+      @NonNull List<String> uris,
+      @Nullable Runnable onComplete) {
+    sExecutor.execute(() -> {
+      try {
+        if (!uris.isEmpty()) {
+          List<AlarmModel> models = mDao.get(category, uris);
+          mAlarmHelper.unschedule(models);
+          mDao.delete(models);
+          for (String uri : uris) {
+            syncKnownUri(uri);
+          }
+        }
+      } catch (Exception e) {
+        Log.e(TAG, "deleteAll failed", e);
+      } finally {
+        if (onComplete != null) {
+          onComplete.run();
+        }
+      }
+    });
+  }
+
+  public void delete(@NonNull AlarmModel model) {
+    sExecutor.execute(() -> {
+      try {
+        mAlarmHelper.unschedule(model);
+        mDao.deleteById(model.getId());
+        if (model.getFileUri() != null) {
+          syncKnownUri(model.getFileUri());
+        }
+      } catch (Exception e) {
+        Log.e(TAG, "delete failed", e);
+      }
+    });
+  }
+
+  public void markDoneById(int alarmId, @Nullable Runnable onComplete) {
+    sExecutor.execute(() -> {
+      try {
+        AlarmModel model = mDao.getById(alarmId);
+        if (model != null) {
+          mAlarmHelper.unschedule(model);
+          mDao.deleteById(alarmId);
+          if (model.getFileUri() != null) {
+            syncKnownUri(model.getFileUri());
+          }
+        }
+      } catch (Exception e) {
+        Log.e(TAG, "markDoneById failed", e);
+      } finally {
+        if (onComplete != null) {
+          onComplete.run();
+        }
+      }
+    });
+  }
+
+  /**
+   * Advances a recurring alarm past {@code now}, persists {@code nextTriggerMillis},
+   * and schedules its next trigger.
+   */
+  @WorkerThread
+  public void advanceAndRescheduleSync(@NonNull AlarmModel model) {
+    if (!model.isRecurring() || model.isChecked()) {
       return;
     }
-    mDiskIO.execute(() -> {
-      Lock currentLock = mHashMap.computeIfAbsent(LOCK_KEY_DELETE, s -> new ReentrantLock());
-      if (currentLock.tryLock()) {
-        try {
-          unScheduleAndDelete(category, uris);
-        } finally {
-          currentLock.unlock();
-          mHashMap.remove(LOCK_KEY_DELETE);
+    RecurrenceRule rule = RecurrenceRule.parse(model.getRecurrence());
+    if (rule == null) {
+      return;
+    }
+    LocalDateTime now = DateTimeHelper.getCurrentLocalDateTime();
+    LocalDateTime base = model.getStartLocalDateTime();
+    LocalDateTime next = rule.nextAfter(base, now);
+    long nextMillis = DateTimeHelper.toEpochMillis(next);
+    mDao.updateNextTriggerMillis(model.getId(), nextMillis);
+    model.setNextTriggerMillis(nextMillis);
+    mAlarmHelper.schedule(model);
+  }
+
+  /**
+   * Re-computes next triggers for recurring alarms and reschedules all future unchecked alarms.
+   * Called after reboot, app upgrade, clock/timezone changes, or exact-alarm permission changes.
+   */
+  public void rescheduleAll(@Nullable Runnable onComplete) {
+    sExecutor.execute(() -> {
+      try {
+        long nowMillis = System.currentTimeMillis();
+        LocalDateTime now = DateTimeHelper.toLocalDateTime(nowMillis);
+        List<AlarmModel> all = mDao.getAll();
+        for (AlarmModel model : all) {
+          if (model.isChecked()) {
+            continue;
+          }
+          if (model.isRecurring() && model.getNextTriggerMillis() <= nowMillis) {
+            RecurrenceRule rule = RecurrenceRule.parse(model.getRecurrence());
+            if (rule != null) {
+              LocalDateTime next = rule.nextAfter(model.getStartLocalDateTime(), now);
+              long nextMillis = DateTimeHelper.toEpochMillis(next);
+              mDao.updateNextTriggerMillis(model.getId(), nextMillis);
+              model.setNextTriggerMillis(nextMillis);
+            }
+          }
+          if (model.getNextTriggerMillis() > nowMillis) {
+            mAlarmHelper.schedule(model);
+          }
         }
-      } else {
-        Log.e(getClass().getName(), "deleteAll already running");
+        KnownAlarmsStore.replaceAll(mAppContext, mDao.getAllFileUris());
+      } catch (Exception e) {
+        Log.e(TAG, "rescheduleAll failed", e);
+      } finally {
+        if (onComplete != null) {
+          onComplete.run();
+        }
       }
     });
   }
 
   @WorkerThread
-  private void scheduleAndInsert(List<AlarmModel> models) {
-    //insert new models
-    List<Long> indexes = mDao.insert(models);
-    Log.v(getClass().getName(), String.format("inserted %s/%s alarms in database", indexes.size(), models.size()));
-    //schedule alarms
-    List<AlarmModel> alarmModels = mDao.get(indexes, Calendar.getInstance(TimeZone.getDefault()).getTimeInMillis());
-    mAlarmHelper.schedule(alarmModels);
+  private void scheduleAndInsert(@NonNull List<AlarmModel> models) {
+    List<Long> rowIds = mDao.insert(models);
+    Log.v(TAG, "inserted " + rowIds.size() + " alarms");
+    long now = System.currentTimeMillis();
+    List<AlarmModel> toSchedule = mDao.get(rowIds, now);
+    mAlarmHelper.schedule(toSchedule);
   }
 
   @WorkerThread
-  private void unScheduleAndDelete(String category, ArrayList<String> uris) {
-    //unschedule existing alarms
-    List<AlarmModel> models = unscheduleAlarms(category, uris);
-    Log.v(getClass().getName(), String.format("Got %s database alarms for category: %s uris: %s", models.size(), category, uris.size()));
-    //delete from database
-    mDao.delete(models);
+  private void unscheduleAndDelete(@NonNull String category, @NonNull String fileUri) {
+    List<AlarmModel> previousModels = mDao.get(category, fileUri);
+    if (!previousModels.isEmpty()) {
+      mAlarmHelper.unschedule(previousModels);
+      mDao.delete(previousModels);
+    }
   }
 
   @WorkerThread
-  private void unScheduleAndDelete(String category, String fileUri) {
-    //unSchedule existing alarms
-    List<AlarmModel> previousModels = unscheduleAlarms(category, fileUri);
-    Log.v(getClass().getName(), String.format("Got %s database alarms for category:%s uri: %s", previousModels.size(), category, fileUri));
-    //delete previous models
-    mDao.delete(previousModels);
-  }
-
-  @WorkerThread
-  private List<AlarmModel> unscheduleAlarms(String category, List<String> uris) {
-    List<AlarmModel> models = mDao.get(category, uris);
-    mAlarmHelper.unschedule(models);
-    return models;
-  }
-
-  @WorkerThread
-  private List<AlarmModel> unscheduleAlarms(String category, String fileUri) {
-    List<AlarmModel> models = mDao.get(category, fileUri);
-    mAlarmHelper.unschedule(models);
-    return models;
-  }
-
-  public void delete(AlarmModel model) {
-    mDiskIO.execute(() -> mDao.delete(model));
+  private void syncKnownUri(@NonNull String fileUri) {
+    if (mDao.countByFileUri(fileUri) > 0) {
+      KnownAlarmsStore.add(mAppContext, fileUri);
+    } else {
+      KnownAlarmsStore.remove(mAppContext, fileUri);
+    }
   }
 }
