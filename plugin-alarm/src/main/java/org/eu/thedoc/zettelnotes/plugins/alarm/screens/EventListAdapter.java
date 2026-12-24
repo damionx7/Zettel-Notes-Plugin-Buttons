@@ -1,7 +1,6 @@
 package org.eu.thedoc.zettelnotes.plugins.alarm.screens;
 
 import android.content.Context;
-import android.content.res.ColorStateList;
 import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
@@ -15,7 +14,6 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.widget.AppCompatImageButton;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.drawable.DrawableCompat;
-import androidx.core.view.ViewCompat;
 import androidx.core.widget.TextViewCompat;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ListAdapter;
@@ -32,7 +30,7 @@ import org.eu.thedoc.zettelnotes.plugins.alarm.utils.DateTimeHelper;
 
 /**
  * Multi-view-type {@link ListAdapter} rendering polished section headers and compact event cards
- * with left accent strips, time/All-day pills, dynamic 14dp icons, and italic untitled fallbacks.
+ * with left accent strips, simple time/All-day labels, dynamic 14dp icons, and italic untitled fallbacks.
  */
 public class EventListAdapter
     extends ListAdapter<ListItem, RecyclerView.ViewHolder> {
@@ -158,12 +156,8 @@ public class EventListAdapter
     private final int mIconSizePx;
 
     private final int mColorPrimary;
-    private final int mColorPrimaryContainer;
-    private final int mColorOnPrimaryContainer;
     private final int mColorTertiary;
     private final int mColorError;
-    private final int mColorErrorContainer;
-    private final int mColorOnErrorContainer;
     private final int mColorOnSurface;
     private final int mColorOnSurfaceVariant;
 
@@ -184,18 +178,10 @@ public class EventListAdapter
       Context ctx = itemView.getContext();
       mColorPrimary = MaterialColors.getColor(
           itemView, androidx.appcompat.R.attr.colorPrimary, ContextCompat.getColor(ctx, android.R.color.holo_blue_dark));
-      mColorPrimaryContainer = MaterialColors.getColor(
-          itemView, com.google.android.material.R.attr.colorPrimaryContainer, mColorPrimary);
-      mColorOnPrimaryContainer = MaterialColors.getColor(
-          itemView, com.google.android.material.R.attr.colorOnPrimaryContainer, mColorPrimary);
       mColorTertiary = MaterialColors.getColor(
           itemView, com.google.android.material.R.attr.colorTertiary, mColorPrimary);
       mColorError = MaterialColors.getColor(
           itemView, androidx.appcompat.R.attr.colorError, ContextCompat.getColor(ctx, android.R.color.holo_red_dark));
-      mColorErrorContainer = MaterialColors.getColor(
-          itemView, com.google.android.material.R.attr.colorErrorContainer, mColorError);
-      mColorOnErrorContainer = MaterialColors.getColor(
-          itemView, com.google.android.material.R.attr.colorOnErrorContainer, mColorError);
       mColorOnSurface = MaterialColors.getColor(
           itemView, com.google.android.material.R.attr.colorOnSurface, ContextCompat.getColor(ctx, android.R.color.black));
       mColorOnSurfaceVariant = MaterialColors.getColor(
@@ -212,17 +198,15 @@ public class EventListAdapter
           : (model.isTask() ? mColorTertiary : mColorPrimary);
       mAccentBar.setBackgroundColor(accentColor);
 
-      // Time / All day pill + dynamic icon (calendar for all-day, clock for timed).
+      // Simple time / All day label with dynamic icon (calendar for all-day, clock for timed).
       String timeLabel = DateTimeHelper.formatDisplayTime(occurrence.minuteOfDay, occurrence.allDay);
       if (showDate) {
         timeLabel = DateTimeHelper.formatDisplayDate(occurrence.date) + " · " + timeLabel;
       }
       mTimeView.setText(timeLabel);
-      int pillBg = occurrence.overdue ? mColorErrorContainer : mColorPrimaryContainer;
-      int pillFg = occurrence.overdue ? mColorOnErrorContainer : mColorOnPrimaryContainer;
-      mTimeView.setTextColor(pillFg);
-      ViewCompat.setBackgroundTintList(mTimeView, ColorStateList.valueOf(pillBg));
-      setStartIcon(mTimeView, occurrence.allDay ? R.drawable.ic_calendar : R.drawable.ic_time, pillFg);
+      int timeColor = occurrence.overdue ? mColorError : mColorPrimary;
+      mTimeView.setTextColor(timeColor);
+      setStartIcon(mTimeView, occurrence.allDay ? R.drawable.ic_calendar : R.drawable.ic_time, timeColor);
 
       // Recurrence badge.
       if (model.isRecurring()) {
