@@ -29,5 +29,11 @@ public class EventTextFormatterTest {
     Assertions.assertEquals(
         "%%[scheduled]: <2026-12-25 22:00>%%\n* [x] Submit lab",
         EventTextFormatter.markTaskDone("[scheduled]: <2026-12-25 22:00>\n* [ ] Submit lab"));
+    Assertions.assertEquals(
+        "Call mom %%[scheduled]: <2026-12-26>%%",
+        EventTextFormatter.commentOut("Call mom [scheduled]: <2026-12-26>"));
+    Assertions.assertEquals(
+        "- [x] Chemistry class %%[scheduled]: <2026-12-25 22:00>%%",
+        EventTextFormatter.markTaskDone("- [ ] Chemistry class [scheduled]: <2026-12-25 22:00>"));
   }
 }

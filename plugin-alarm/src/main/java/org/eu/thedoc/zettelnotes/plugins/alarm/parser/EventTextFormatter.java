@@ -11,6 +11,9 @@ import java.util.regex.Pattern;
 public final class EventTextFormatter {
 
   private static final Pattern TASK_UNCHECKED = Pattern.compile("^([ \\t]*[-*]\\s)\\[ \\](\\s.*)$");
+  private static final Pattern SCHEDULED_TAG = Pattern.compile(
+      "\\[scheduled\\]:\\s*<[^>]+>",
+      Pattern.CASE_INSENSITIVE);
 
   private EventTextFormatter() {
   }
@@ -33,7 +36,7 @@ public final class EventTextFormatter {
 
   /**
    * Comments out a scheduled block using Obsidian comment syntax ({@code %%...%%}),
-   * preserving an optional body line below the header.
+   * preserving an optional body line below the header or surrounding text on an inline line.
    */
   @NonNull
   public static String commentOut(@Nullable String rawBlock) {
@@ -50,12 +53,18 @@ public final class EventTextFormatter {
       }
       return "%%" + header + "%%\n" + body;
     }
+    Matcher tagMatcher = SCHEDULED_TAG.matcher(normalized);
+    if (tagMatcher.find() && (tagMatcher.start() > 0 || tagMatcher.end() < normalized.length())) {
+      return normalized.substring(0, tagMatcher.start())
+          + "%%" + tagMatcher.group() + "%%"
+          + normalized.substring(tagMatcher.end());
+    }
     return "%%" + normalized + "%%";
   }
 
   /**
-   * Comments out the scheduled header and checks off a markdown task ({@code - [ ]} or {@code * [ ]})
-   * on the body line.
+   * Comments out the scheduled tag/header and checks off a markdown task ({@code - [ ]} or {@code * [ ]})
+   * either on the body line or inline on the same line.
    */
   @NonNull
   public static String markTaskDone(@Nullable String rawBlock) {
@@ -65,7 +74,12 @@ public final class EventTextFormatter {
     String normalized = rawBlock.replace("\r\n", "\n");
     int newline = normalized.indexOf('\n');
     if (newline < 0) {
-      return commentOut(normalized);
+      String commented = commentOut(normalized);
+      Matcher taskMatcher = TASK_UNCHECKED.matcher(commented);
+      if (taskMatcher.matches()) {
+        return taskMatcher.group(1) + "[x]" + taskMatcher.group(2);
+      }
+      return commented;
     }
     String header = normalized.substring(0, newline);
     String body = normalized.substring(newline + 1);

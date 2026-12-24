@@ -52,6 +52,7 @@ public class DatabaseService
   public static void startService(Context context, String category, String fileTitle, String fileUri, String text) {
     Intent intent = new Intent(QUERY_INTENT_SCAN);
     intent.setComponent(new ComponentName(PACKAGE_NAME, DatabaseService.class.getName()));
+    intent.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
     intent.putExtra(ARGS_CONTENT, text);
     intent.putExtra(ARGS_CATEGORY, category);
     intent.putExtra(ARGS_FILE_URI, fileUri);
@@ -66,6 +67,7 @@ public class DatabaseService
   public static void startService(Context context, String category, ArrayList<String> fileUris) {
     Intent intent = new Intent(QUERY_INTENT_DELETE_URIS);
     intent.setComponent(new ComponentName(PACKAGE_NAME, DatabaseService.class.getName()));
+    intent.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
     intent.putExtra(ARGS_CATEGORY, category);
     intent.putStringArrayListExtra(ARGS_FILE_URIS, fileUris);
     try {

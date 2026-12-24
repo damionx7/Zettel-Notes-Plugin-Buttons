@@ -17,6 +17,8 @@ import java.util.regex.Pattern;
 /**
  * Pure-Java parser for {@code [scheduled]: <yyyy-MM-dd [HH:mm] [.]+[interval][unit]>} blocks.
  * <p>
+ * Supports standard 2-line blocks, indented blocks, same-line text after the tag, and inline tags
+ * (e.g. {@code - [ ] Task [scheduled]: <2026-12-25 22:00>}).
  * Skips fenced code blocks (triple backticks / tildes) and Obsidian {@code %%...%%} comments
  * (both inline and multiline), validates calendar dates strictly, and supports all-day events
  * as well as both {@code - [ ]} and {@code * [ ]} tasks.
@@ -33,12 +35,12 @@ public final class ScheduledEventParser {
       .ofPattern("HH:mm", Locale.ENGLISH)
       .withResolverStyle(ResolverStyle.STRICT);
 
-  private static final Pattern HEADER_PATTERN = Pattern.compile(
-      "^\\[scheduled\\]: <(\\d{4}-\\d{2}-\\d{2})(?: (\\d{2}:\\d{2}))?(?: (\\.?\\+\\d+[mhdwMy]))?>[ \\t]*$",
+  private static final Pattern HEADER_ONLY_PATTERN = Pattern.compile(
+      "^[ \\t]*\\[scheduled\\]:[ \\t]*<(\\d{4}-\\d{2}-\\d{2})(?:[ \\t]+(\\d{2}:\\d{2}))?(?:[ \\t]+(\\.?\\+\\d+[mhdwMy]))?>[ \\t]*$",
       Pattern.CASE_INSENSITIVE);
 
   private static final Pattern HEADER_FIND_PATTERN = Pattern.compile(
-      "\\[scheduled\\]: <(\\d{4}-\\d{2}-\\d{2})(?: (\\d{2}:\\d{2}))?(?: (\\.?\\+\\d+[mhdwMy]))?>",
+      "\\[scheduled\\]:[ \\t]*<(\\d{4}-\\d{2}-\\d{2})(?:[ \\t]+(\\d{2}:\\d{2}))?(?:[ \\t]+(\\.?\\+\\d+[mhdwMy]))?>",
       Pattern.CASE_INSENSITIVE);
 
   private static final Pattern TASK_PATTERN = Pattern.compile("^[ \\t]*[-*]\\s\\[([ xX])\\]\\s+(.*)$");
@@ -178,13 +180,12 @@ public final class ScheduledEventParser {
     return time.format(STRICT_TIME);
   }
 
-  /** Fast pre-check used by {@code Scan.onScanText} before starting the sync service. */
+  /** Fast pre-check used before running full parsing. */
   public static boolean hasScheduledSyntax(@Nullable String text) {
     if (text == null || text.isEmpty()) {
       return false;
     }
-    return text.contains("[scheduled]:") || text.contains("[SCHEDULED]:")
-        || HEADER_FIND_PATTERN.matcher(text).find();
+    return text.toLowerCase(Locale.ROOT).contains("[scheduled]:");
   }
 
   /** Finds and parses the first {@code [scheduled]: <...>} header inside arbitrary text. */
@@ -207,7 +208,6 @@ public final class ScheduledEventParser {
       return events;
     }
 
-    // Track character offsets against the original string (handling both \n and \r\n).
     List<LineSpan> lines = splitLines(content);
     boolean inFence = false;
     char fenceChar = 0;
@@ -254,56 +254,98 @@ public final class ScheduledEventParser {
         continue;
       }
 
-      Matcher matcher = HEADER_PATTERN.matcher(line);
-      if (!matcher.matches()) {
-        continue;
-      }
-
-      ParsedHeader header = buildHeader(matcher.group(1), matcher.group(2), matcher.group(3));
-      if (header == null) {
-        continue;
-      }
-
-      int startOffset = span.start;
-      int endOffset = span.end;
-      String rawBlock = line;
-      String displayText = "";
-      boolean isTask = false;
-      boolean isCompleted = false;
-
-      if (i + 1 < lines.size()) {
-        LineSpan nextSpan = lines.get(i + 1);
-        String nextLine = nextSpan.text;
-        boolean nextIsBlank = nextLine.trim().isEmpty();
-        boolean nextIsHeader = HEADER_PATTERN.matcher(nextLine).matches();
-        boolean nextIsComment = nextLine.contains("%%");
-        if (!nextIsBlank && !nextIsHeader && !nextIsComment) {
-          Matcher taskMatcher = TASK_PATTERN.matcher(nextLine);
-          if (taskMatcher.matches()) {
-            isTask = true;
-            String mark = taskMatcher.group(1);
-            isCompleted = mark != null && mark.equalsIgnoreCase("x");
-            displayText = taskMatcher.group(2) != null ? taskMatcher.group(2).trim() : "";
-          } else {
-            displayText = nextLine.trim();
-          }
-          rawBlock = content.substring(startOffset, nextSpan.end);
-          endOffset = nextSpan.end;
-          i++; // Consume body line so we don't rescan it.
+      // 1. Standard / indented header-only line (optionally followed by a body/task line).
+      Matcher headerOnlyMatcher = HEADER_ONLY_PATTERN.matcher(line);
+      if (headerOnlyMatcher.matches()) {
+        ParsedHeader header = buildHeader(
+            headerOnlyMatcher.group(1),
+            headerOnlyMatcher.group(2),
+            headerOnlyMatcher.group(3));
+        if (header == null) {
+          continue;
         }
+
+        int startOffset = span.start;
+        int endOffset = span.end;
+        String rawBlock = line;
+        String displayText = "";
+        boolean isTask = false;
+        boolean isCompleted = false;
+
+        if (i + 1 < lines.size()) {
+          LineSpan nextSpan = lines.get(i + 1);
+          String nextLine = nextSpan.text;
+          boolean nextIsBlank = nextLine.trim().isEmpty();
+          boolean nextHasHeader = HEADER_FIND_PATTERN.matcher(nextLine).find();
+          boolean nextIsComment = nextLine.contains("%%");
+          if (!nextIsBlank && !nextHasHeader && !nextIsComment) {
+            Matcher taskMatcher = TASK_PATTERN.matcher(nextLine);
+            if (taskMatcher.matches()) {
+              isTask = true;
+              String mark = taskMatcher.group(1);
+              isCompleted = mark != null && mark.equalsIgnoreCase("x");
+              displayText = taskMatcher.group(2) != null ? taskMatcher.group(2).trim() : "";
+            } else {
+              displayText = nextLine.trim();
+            }
+            rawBlock = content.substring(startOffset, nextSpan.end);
+            endOffset = nextSpan.end;
+            i++; // Consume body line so we don't rescan it.
+          }
+        }
+
+        events.add(new ParsedEvent(
+            header.date,
+            header.time,
+            header.allDay,
+            header.recurrence,
+            rawBlock,
+            displayText,
+            isTask,
+            isCompleted,
+            startOffset,
+            endOffset));
+        continue;
       }
 
-      events.add(new ParsedEvent(
-          header.date,
-          header.time,
-          header.allDay,
-          header.recurrence,
-          rawBlock,
-          displayText,
-          isTask,
-          isCompleted,
-          startOffset,
-          endOffset));
+      // 2. Inline / same-line tag (e.g. "[scheduled]: <...> Text" or "- [ ] Task [scheduled]: <...>").
+      Matcher inlineMatcher = HEADER_FIND_PATTERN.matcher(line);
+      if (inlineMatcher.find()) {
+        ParsedHeader header = buildHeader(
+            inlineMatcher.group(1),
+            inlineMatcher.group(2),
+            inlineMatcher.group(3));
+        if (header == null) {
+          continue;
+        }
+
+        String withoutTag = (line.substring(0, inlineMatcher.start()) + " " + line.substring(inlineMatcher.end()))
+            .replaceAll("[ \\t]{2,}", " ")
+            .trim();
+        boolean isTask = false;
+        boolean isCompleted = false;
+        String displayText = withoutTag;
+
+        Matcher taskMatcher = TASK_PATTERN.matcher(withoutTag);
+        if (taskMatcher.matches()) {
+          isTask = true;
+          String mark = taskMatcher.group(1);
+          isCompleted = mark != null && mark.equalsIgnoreCase("x");
+          displayText = taskMatcher.group(2) != null ? taskMatcher.group(2).trim() : "";
+        }
+
+        events.add(new ParsedEvent(
+            header.date,
+            header.time,
+            header.allDay,
+            header.recurrence,
+            line,
+            displayText,
+            isTask,
+            isCompleted,
+            span.start,
+            span.end));
+      }
     }
 
     return events;
@@ -330,7 +372,6 @@ public final class ScheduledEventParser {
         return null;
       }
       if (allDay && !rule.getUnit().isDateBased()) {
-        // Sub-daily recurrence (minutes/hours) doesn't apply to date-only all-day events.
         return null;
       }
     }
