@@ -150,6 +150,11 @@ public final class DateTimeHelper {
   }
 
   @NonNull
+  public static String formatShortMonthDay(@NonNull LocalDate date) {
+    return date.format(DateTimeFormatter.ofPattern("MMM d", Locale.getDefault()));
+  }
+
+  @NonNull
   public static Calendar toCalendar(@NonNull LocalDateTime dateTime) {
     Calendar calendar = getCurrent();
     calendar.setTimeInMillis(toEpochMillis(dateTime));

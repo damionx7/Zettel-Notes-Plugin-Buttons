@@ -98,4 +98,15 @@ public final class EventTextFormatter {
   public static String stripTaskPrefix(@NonNull String line) {
     return line.replaceFirst("^[ \\t]*[-*]\\s\\[[ xX]\\]\\s+", "").trim();
   }
+
+  /**
+   * Removes any {@code [scheduled]: <...>} tags from text so raw syntax never leaks into UI titles.
+   */
+  @NonNull
+  public static String stripScheduledTag(@Nullable String text) {
+    if (text == null || text.isEmpty()) {
+      return "";
+    }
+    return SCHEDULED_TAG.matcher(text).replaceAll("").replaceAll("[ \\t]{2,}", " ").trim();
+  }
 }
