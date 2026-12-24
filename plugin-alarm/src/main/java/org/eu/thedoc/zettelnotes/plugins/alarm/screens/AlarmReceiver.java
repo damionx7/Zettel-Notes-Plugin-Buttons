@@ -69,8 +69,19 @@ public class AlarmReceiver
 
   private void showNotification(Context context, AlarmModel model) {
     NotificationHelper notificationHelper = new NotificationHelper(context);
-    String title = model.getEffectiveTitle();
-    String subtitle = model.getFileTitle() != null ? model.getFileTitle() : "";
+    String noteTitle = model.getFileTitle() != null ? model.getFileTitle().trim() : "";
+    String title;
+    String subtitle;
+    if (model.hasCustomTitle()) {
+      title = model.getEffectiveTitle();
+      subtitle = noteTitle;
+    } else if (!noteTitle.isEmpty()) {
+      title = noteTitle;
+      subtitle = model.getCategory() != null ? model.getCategory().trim() : "";
+    } else {
+      title = context.getString(R.string.label_untitled_alarm);
+      subtitle = "";
+    }
     String channelName = context.getString(R.string.notification_channel_reminder);
 
     NotificationCompat.Builder notification = notificationHelper.buildNotification(

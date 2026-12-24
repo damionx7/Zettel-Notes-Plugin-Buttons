@@ -242,25 +242,40 @@ public class AlarmModel {
   }
 
   @Ignore
+  public boolean hasCustomTitle() {
+    return !extractCustomTitle().isEmpty();
+  }
+
+  @Ignore
   @NonNull
   public String getEffectiveTitle() {
-    if (displayText != null && !displayText.trim().isEmpty()) {
-      return displayText.trim();
+    String custom = extractCustomTitle();
+    return custom.isEmpty() ? "Untitled alarm" : custom;
+  }
+
+  @Ignore
+  @NonNull
+  private String extractCustomTitle() {
+    if (displayText != null) {
+      String cleaned = EventTextFormatter.stripTaskPrefix(EventTextFormatter.stripScheduledTag(displayText));
+      if (!cleaned.isEmpty()) {
+        return cleaned;
+      }
     }
     if (text != null && !text.trim().isEmpty()) {
       int nl = text.indexOf('\n');
       if (nl >= 0 && nl + 1 < text.length()) {
-        String body = EventTextFormatter.stripTaskPrefix(text.substring(nl + 1));
+        String body = EventTextFormatter.stripTaskPrefix(EventTextFormatter.stripScheduledTag(text.substring(nl + 1)));
         if (!body.isEmpty()) {
           return body;
         }
       }
-      return text.trim();
+      String singleLine = EventTextFormatter.stripTaskPrefix(EventTextFormatter.stripScheduledTag(text));
+      if (!singleLine.isEmpty()) {
+        return singleLine;
+      }
     }
-    if (fileTitle != null && !fileTitle.trim().isEmpty()) {
-      return fileTitle.trim();
-    }
-    return "Event";
+    return "";
   }
 
   @Ignore

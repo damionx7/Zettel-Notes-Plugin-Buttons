@@ -5,7 +5,6 @@
     <!-- Tabs -->
     <string name="tab_upcoming">Upcoming</string>
     <string name="tab_calendar">Calendar</string>
-    <string name="tab_all">All</string>
 
     <!-- Filters -->
     <string name="filter_all">All</string>
@@ -23,10 +22,8 @@
     <string name="action_today">Today</string>
     <string name="cd_previous_month">Previous month</string>
     <string name="cd_next_month">Next month</string>
-    <string name="empty_day_events">No events on %1$s</string>
-    <string name="empty_upcoming">No upcoming events</string>
-    <string name="empty_all">No scheduled events found.\nAdd [scheduled]: &lt;YYYY-MM-DD HH:mm&gt; in a note to get started.</string>
-    <string name="search_hint">Search events, notes, or repos</string>
+    <string name="empty_day_events">No alarms on %1$s</string>
+    <string name="empty_upcoming">No upcoming alarms</string>
 
     <!-- Actions -->
     <string name="action_done">Done</string>
@@ -51,6 +48,7 @@
     <!-- Labels -->
     <string name="label_all_day">All day</string>
     <string name="label_event_default">Event</string>
+    <string name="label_untitled_alarm">Untitled alarm</string>
     <string name="picker_title">Schedule event</string>
     <string name="picker_hint_date">Date (YYYY-MM-DD)</string>
     <string name="picker_hint_datetime">Date &amp; time (YYYY-MM-DD HH:mm)</string>

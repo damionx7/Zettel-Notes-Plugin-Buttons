@@ -40,11 +40,17 @@ public class EventOccurrenceBuilderTest {
 
     Assertions.assertEquals(Section.OVERDUE, allUpcoming.get(0).section);
     Assertions.assertEquals("Overdue lab", allUpcoming.get(1).occurrence.model.getDisplayText());
+    Assertions.assertTrue(allUpcoming.get(1).showDate);
     Assertions.assertEquals(Section.TODAY, allUpcoming.get(2).section);
+    Assertions.assertNotNull(allUpcoming.get(2).sectionSubtitle);
     Assertions.assertEquals("Christmas Eve", allUpcoming.get(3).occurrence.model.getDisplayText());
+    Assertions.assertFalse(allUpcoming.get(3).showDate);
     Assertions.assertEquals(Section.TOMORROW, allUpcoming.get(4).section);
+    Assertions.assertNotNull(allUpcoming.get(4).sectionSubtitle);
     Assertions.assertEquals("Standup", allUpcoming.get(5).occurrence.model.getDisplayText());
+    Assertions.assertFalse(allUpcoming.get(5).showDate);
     Assertions.assertEquals("Chemistry class", allUpcoming.get(6).occurrence.model.getDisplayText());
+    Assertions.assertFalse(allUpcoming.get(6).showDate);
 
     List<ListItem> tasksOnly = EventOccurrenceBuilder.buildUpcoming(models, now, Filter.TASKS);
     Assertions.assertEquals(2, tasksOnly.size());
@@ -74,7 +80,18 @@ public class EventOccurrenceBuilderTest {
         now);
     Assertions.assertEquals(3, dayItems.size());
     Assertions.assertEquals("Holiday", dayItems.get(0).occurrence.model.getDisplayText());
+    Assertions.assertFalse(dayItems.get(0).showDate);
     Assertions.assertEquals("Weekly sync", dayItems.get(1).occurrence.model.getDisplayText());
     Assertions.assertEquals("Chemistry class", dayItems.get(2).occurrence.model.getDisplayText());
+  }
+
+  @Test
+  void untitledAlarmNeverShowsRawScheduledSyntax() {
+    AlarmModel untitled = new AlarmModel();
+    untitled.setText("[scheduled]: <2026-12-24>");
+    untitled.setDisplayText("");
+    untitled.setFileTitle("Untitled_3");
+    Assertions.assertFalse(untitled.hasCustomTitle());
+    Assertions.assertEquals("Untitled alarm", untitled.getEffectiveTitle());
   }
 }

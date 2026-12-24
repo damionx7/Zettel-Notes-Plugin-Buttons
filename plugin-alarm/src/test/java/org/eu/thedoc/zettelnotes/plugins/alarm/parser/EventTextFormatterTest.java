@@ -36,4 +36,10 @@ public class EventTextFormatterTest {
         "- [x] Chemistry class %%[scheduled]: <2026-12-25 22:00>%%",
         EventTextFormatter.markTaskDone("- [ ] Chemistry class [scheduled]: <2026-12-25 22:00>"));
   }
+
+  @Test
+  void stripsScheduledTag() {
+    Assertions.assertEquals("", EventTextFormatter.stripScheduledTag("[scheduled]: <2026-12-24>"));
+    Assertions.assertEquals("Chemistry class", EventTextFormatter.stripScheduledTag("Chemistry class [scheduled]: <2026-12-25 22:00>"));
+  }
 }

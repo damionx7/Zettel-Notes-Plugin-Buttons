@@ -9,10 +9,10 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import org.eu.thedoc.zettelnotes.plugins.alarm.database.AlarmModel;
 import org.eu.thedoc.zettelnotes.plugins.alarm.parser.RecurrenceRule;
+import org.eu.thedoc.zettelnotes.plugins.alarm.utils.DateTimeHelper;
 
 /**
  * Pure-Java builder that transforms raw {@link AlarmModel} rows into:
@@ -20,7 +20,6 @@ import org.eu.thedoc.zettelnotes.plugins.alarm.parser.RecurrenceRule;
  *   <li>Sectioned upcoming agenda items (Overdue, Today, Tomorrow, This Week, Later)</li>
  *   <li>Month marker counts for the calendar grid</li>
  *   <li>Sorted day agenda items (all-day first, then chronological)</li>
- *   <li>Filtered flat lists for the All tab</li>
  * </ul>
  */
 public final class EventOccurrenceBuilder {
@@ -46,23 +45,34 @@ public final class EventOccurrenceBuilder {
     public final int type;
     @Nullable
     public final Section section;
+    @Nullable
+    public final String sectionSubtitle;
     public final int sectionCount;
     @Nullable
     public final EventOccurrence occurrence;
+    public final boolean showDate;
 
-    private ListItem(int type, @Nullable Section section, int sectionCount, @Nullable EventOccurrence occurrence) {
+    private ListItem(
+        int type,
+        @Nullable Section section,
+        @Nullable String sectionSubtitle,
+        int sectionCount,
+        @Nullable EventOccurrence occurrence,
+        boolean showDate) {
       this.type = type;
       this.section = section;
+      this.sectionSubtitle = sectionSubtitle;
       this.sectionCount = sectionCount;
       this.occurrence = occurrence;
+      this.showDate = showDate;
     }
 
-    public static ListItem header(@NonNull Section section, int count) {
-      return new ListItem(TYPE_HEADER, section, count, null);
+    public static ListItem header(@NonNull Section section, @Nullable String subtitle, int count) {
+      return new ListItem(TYPE_HEADER, section, subtitle, count, null, false);
     }
 
-    public static ListItem event(@NonNull EventOccurrence occurrence) {
-      return new ListItem(TYPE_EVENT, null, 0, occurrence);
+    public static ListItem event(@NonNull EventOccurrence occurrence, boolean showDate) {
+      return new ListItem(TYPE_EVENT, null, null, 0, occurrence, showDate);
     }
   }
 
@@ -151,11 +161,11 @@ public final class EventOccurrenceBuilder {
     }
 
     List<ListItem> items = new ArrayList<>();
-    appendSection(items, Section.OVERDUE, overdue);
-    appendSection(items, Section.TODAY, todayList);
-    appendSection(items, Section.TOMORROW, tomorrowList);
-    appendSection(items, Section.THIS_WEEK, weekList);
-    appendSection(items, Section.LATER, laterList);
+    appendSection(items, Section.OVERDUE, null, overdue, true);
+    appendSection(items, Section.TODAY, DateTimeHelper.formatShortMonthDay(today), todayList, false);
+    appendSection(items, Section.TOMORROW, DateTimeHelper.formatShortMonthDay(tomorrow), tomorrowList, false);
+    appendSection(items, Section.THIS_WEEK, null, weekList, true);
+    appendSection(items, Section.LATER, null, laterList, true);
     return items;
   }
 
@@ -224,34 +234,7 @@ public final class EventOccurrenceBuilder {
     occurrences.sort(OCCURRENCE_COMPARATOR);
     List<ListItem> items = new ArrayList<>(occurrences.size());
     for (EventOccurrence occ : occurrences) {
-      items.add(ListItem.event(occ));
-    }
-    return items;
-  }
-
-  @NonNull
-  public static List<ListItem> buildAll(
-      @NonNull List<AlarmModel> models,
-      @NonNull LocalDateTime now,
-      @Nullable String query) {
-    String q = query == null ? "" : query.trim().toLowerCase(Locale.getDefault());
-    List<EventOccurrence> occurrences = new ArrayList<>();
-    for (AlarmModel model : models) {
-      if (!q.isEmpty() && !matchesQuery(model, q)) {
-        continue;
-      }
-      LocalDate baseDate = model.getLocalDate();
-      if (baseDate == null) {
-        continue;
-      }
-      boolean isOverdue = !model.isChecked() && isPastNow(model, baseDate, now);
-      occurrences.add(new EventOccurrence(
-          model, baseDate, model.getMinuteOfDay(), model.isAllDay(), isOverdue, false));
-    }
-    occurrences.sort(OCCURRENCE_COMPARATOR);
-    List<ListItem> items = new ArrayList<>(occurrences.size());
-    for (EventOccurrence occ : occurrences) {
-      items.add(ListItem.event(occ));
+      items.add(ListItem.event(occ, false));
     }
     return items;
   }
@@ -262,16 +245,6 @@ public final class EventOccurrenceBuilder {
       case EVENTS -> !model.isTask();
       case TASKS -> model.isTask();
     };
-  }
-
-  private static boolean matchesQuery(AlarmModel model, String q) {
-    return containsIgnoreCase(model.getEffectiveTitle(), q)
-        || containsIgnoreCase(model.getFileTitle(), q)
-        || containsIgnoreCase(model.getCategory(), q);
-  }
-
-  private static boolean containsIgnoreCase(@Nullable String value, String lowerQuery) {
-    return value != null && value.toLowerCase(Locale.getDefault()).contains(lowerQuery);
   }
 
   private static boolean isPastNow(AlarmModel model, LocalDate date, LocalDateTime now) {
@@ -316,14 +289,19 @@ public final class EventOccurrenceBuilder {
     }
   }
 
-  private static void appendSection(List<ListItem> out, Section section, List<EventOccurrence> list) {
+  private static void appendSection(
+      List<ListItem> out,
+      Section section,
+      @Nullable String subtitle,
+      List<EventOccurrence> list,
+      boolean showDate) {
     if (list.isEmpty()) {
       return;
     }
     list.sort(OCCURRENCE_COMPARATOR);
-    out.add(ListItem.header(section, list.size()));
+    out.add(ListItem.header(section, subtitle, list.size()));
     for (EventOccurrence occ : list) {
-      out.add(ListItem.event(occ));
+      out.add(ListItem.event(occ, showDate));
     }
   }
 }

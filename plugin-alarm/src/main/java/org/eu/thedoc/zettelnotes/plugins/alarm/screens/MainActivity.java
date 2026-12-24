@@ -3,12 +3,11 @@ package org.eu.thedoc.zettelnotes.plugins.alarm.screens;
 import android.Manifest.permission;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Build.VERSION;
 import android.os.Build.VERSION_CODES;
 import android.os.Bundle;
 import android.provider.Settings;
-import android.text.Editable;
-import android.text.TextWatcher;
 import android.util.Log;
 import android.view.View;
 import android.widget.TextView;
@@ -22,8 +21,6 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.tabs.TabLayout;
-import com.google.android.material.textfield.TextInputEditText;
-import com.google.android.material.textfield.TextInputLayout;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
@@ -49,7 +46,6 @@ public class MainActivity
   private static final String TAG = "MainActivity";
   private static final int TAB_UPCOMING = 0;
   private static final int TAB_CALENDAR = 1;
-  private static final int TAB_ALL = 2;
 
   private static final int REQ_CODE_PERMISSION_POST_NOTIFICATION = 1;
   private static final int REQ_CODE_PERMISSION_ZETTEL_BROADCAST = 2;
@@ -60,7 +56,10 @@ public class MainActivity
 
   private DatabaseRepository mRepository;
   private AlarmHelper mAlarmHelper;
-  private EventListAdapter mAdapter;
+  private RecyclerView mRecyclerView;
+  // Separate adapters per tab so switching tabs never flashes or diffs the previous tab's items.
+  private EventListAdapter mUpcomingAdapter;
+  private EventListAdapter mCalendarAdapter;
 
   private MaterialCardView mPermissionBanner;
   private TextView mPermissionMessage;
@@ -72,8 +71,8 @@ public class MainActivity
   private TextView mMonthTitle;
   private MonthCalendarView mMonthCalendarView;
   private TextView mSelectedDayHeader;
-  private TextInputLayout mSearchLayout;
-  private TextInputEditText mSearchEditText;
+  private TextView mSelectedDayCount;
+  private View mEmptyStateLayout;
   private TextView mEmptyStateView;
 
   private List<AlarmModel> mAllModels = Collections.emptyList();
@@ -81,7 +80,6 @@ public class MainActivity
   private Filter mCurrentFilter = Filter.ALL;
   private YearMonth mDisplayedMonth = YearMonth.now();
   private LocalDate mSelectedDate = LocalDate.now();
-  private String mSearchQuery = "";
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
@@ -90,7 +88,8 @@ public class MainActivity
     setTitle(R.string.title_alarms);
 
     if (savedInstanceState != null) {
-      mCurrentTab = savedInstanceState.getInt(STATE_TAB, TAB_UPCOMING);
+      int savedTab = savedInstanceState.getInt(STATE_TAB, TAB_UPCOMING);
+      mCurrentTab = savedTab == TAB_CALENDAR ? TAB_CALENDAR : TAB_UPCOMING;
       String monthStr = savedInstanceState.getString(STATE_MONTH);
       if (monthStr != null) {
         try {
@@ -111,19 +110,19 @@ public class MainActivity
     mAlarmHelper = new AlarmHelper(this);
 
     bindViews();
+    mUpcomingAdapter = new EventListAdapter(this);
+    mCalendarAdapter = new EventListAdapter(this);
+
+    mRecyclerView.setLayoutManager(new LinearLayoutManager(this));
+    mRecyclerView.setAdapter(mCurrentTab == TAB_CALENDAR ? mCalendarAdapter : mUpcomingAdapter);
+
     setupTabs();
     setupFilters();
     setupCalendar();
-    setupSearch();
-
-    mAdapter = new EventListAdapter(this);
-    RecyclerView recyclerView = findViewById(R.id.recycler_view);
-    recyclerView.setLayoutManager(new LinearLayoutManager(this));
-    recyclerView.setAdapter(mAdapter);
 
     mRepository.observeAll().observe(this, models -> {
       mAllModels = models != null ? models : Collections.emptyList();
-      renderCurrentTab();
+      renderAllData();
     });
 
     updateTabVisibility();
@@ -135,7 +134,7 @@ public class MainActivity
     super.onResume();
     updatePermissionBanner();
     // Refresh relative labels and overdue indicators whenever the user returns.
-    renderCurrentTab();
+    renderAllData();
   }
 
   @Override
@@ -156,8 +155,9 @@ public class MainActivity
     mMonthTitle = findViewById(R.id.text_month_title);
     mMonthCalendarView = findViewById(R.id.month_calendar_view);
     mSelectedDayHeader = findViewById(R.id.text_selected_day_header);
-    mSearchLayout = findViewById(R.id.layout_search);
-    mSearchEditText = findViewById(R.id.edit_search);
+    mSelectedDayCount = findViewById(R.id.text_selected_day_count);
+    mRecyclerView = findViewById(R.id.recycler_view);
+    mEmptyStateLayout = findViewById(R.id.layout_empty_state);
     mEmptyStateView = findViewById(R.id.text_empty_state);
   }
 
@@ -169,9 +169,14 @@ public class MainActivity
     mTabLayout.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
       @Override
       public void onTabSelected(TabLayout.Tab tab) {
-        mCurrentTab = tab.getPosition();
+        int newTab = tab.getPosition() == TAB_CALENDAR ? TAB_CALENDAR : TAB_UPCOMING;
+        if (mCurrentTab == newTab) {
+          return;
+        }
+        mCurrentTab = newTab;
         updateTabVisibility();
-        renderCurrentTab();
+        swapAdapterForCurrentTab();
+        renderAllData();
       }
 
       @Override
@@ -193,90 +198,78 @@ public class MainActivity
       } else {
         mCurrentFilter = Filter.ALL;
       }
-      renderCurrentTab();
+      renderAllData();
     });
   }
 
   private void setupCalendar() {
     findViewById(R.id.button_prev_month).setOnClickListener(v -> {
       mDisplayedMonth = mDisplayedMonth.minusMonths(1);
-      renderCurrentTab();
+      renderAllData();
     });
     findViewById(R.id.button_next_month).setOnClickListener(v -> {
       mDisplayedMonth = mDisplayedMonth.plusMonths(1);
-      renderCurrentTab();
+      renderAllData();
     });
     findViewById(R.id.button_today).setOnClickListener(v -> {
       LocalDate today = LocalDate.now();
       mSelectedDate = today;
       mDisplayedMonth = YearMonth.from(today);
-      renderCurrentTab();
+      renderAllData();
     });
     mMonthCalendarView.setOnDateSelectedListener(date -> {
       mSelectedDate = date;
-      renderCurrentTab();
-    });
-  }
-
-  private void setupSearch() {
-    mSearchEditText.addTextChangedListener(new TextWatcher() {
-      @Override
-      public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-      }
-
-      @Override
-      public void onTextChanged(CharSequence s, int start, int before, int count) {
-        mSearchQuery = s != null ? s.toString() : "";
-        if (mCurrentTab == TAB_ALL) {
-          renderCurrentTab();
-        }
-      }
-
-      @Override
-      public void afterTextChanged(Editable s) {
-      }
+      renderAllData();
     });
   }
 
   private void updateTabVisibility() {
     mFilterChipGroup.setVisibility(mCurrentTab == TAB_UPCOMING ? View.VISIBLE : View.GONE);
     mCalendarContainer.setVisibility(mCurrentTab == TAB_CALENDAR ? View.VISIBLE : View.GONE);
-    mSearchLayout.setVisibility(mCurrentTab == TAB_ALL ? View.VISIBLE : View.GONE);
   }
 
-  private void renderCurrentTab() {
+  private void swapAdapterForCurrentTab() {
+    EventListAdapter target = mCurrentTab == TAB_CALENDAR ? mCalendarAdapter : mUpcomingAdapter;
+    if (mRecyclerView.getAdapter() != target) {
+      mRecyclerView.swapAdapter(target, true);
+    }
+  }
+
+  private void renderAllData() {
     LocalDateTime now = DateTimeHelper.getCurrentLocalDateTime();
-    List<ListItem> items;
-    String emptyMessage;
+    LocalDate today = now.toLocalDate();
 
-    if (mCurrentTab == TAB_CALENDAR) {
-      LocalDate today = now.toLocalDate();
-      LocalDate monthStart = mDisplayedMonth.atDay(1);
-      LocalDate monthEnd = mDisplayedMonth.atEndOfMonth();
-      Map<LocalDate, DayMarker> markers = EventOccurrenceBuilder.buildMonthMarkers(mAllModels, monthStart, monthEnd, now);
-      mMonthTitle.setText(DateTimeHelper.formatMonthYear(monthStart));
-      mMonthCalendarView.setState(mDisplayedMonth, mSelectedDate, today, markers);
-      mSelectedDayHeader.setText(DateTimeHelper.formatDisplayDate(mSelectedDate));
+    // Always keep both tab adapters up to date so switching tabs shows exact items immediately.
+    List<ListItem> upcomingItems = EventOccurrenceBuilder.buildUpcoming(mAllModels, now, mCurrentFilter);
+    mUpcomingAdapter.submitList(upcomingItems);
 
-      items = EventOccurrenceBuilder.buildForDay(mAllModels, mSelectedDate, now);
-      mAdapter.setShowFullDate(false);
-      emptyMessage = getString(R.string.empty_day_events, DateTimeHelper.formatDisplayDate(mSelectedDate));
-    } else if (mCurrentTab == TAB_ALL) {
-      items = EventOccurrenceBuilder.buildAll(mAllModels, now, mSearchQuery);
-      mAdapter.setShowFullDate(true);
-      emptyMessage = getString(R.string.empty_all);
+    LocalDate monthStart = mDisplayedMonth.atDay(1);
+    LocalDate monthEnd = mDisplayedMonth.atEndOfMonth();
+    Map<LocalDate, DayMarker> markers = EventOccurrenceBuilder.buildMonthMarkers(mAllModels, monthStart, monthEnd, now);
+    mMonthTitle.setText(DateTimeHelper.formatMonthYear(monthStart));
+    mMonthCalendarView.setState(mDisplayedMonth, mSelectedDate, today, markers);
+
+    List<ListItem> dayItems = EventOccurrenceBuilder.buildForDay(mAllModels, mSelectedDate, now);
+    mCalendarAdapter.submitList(dayItems);
+
+    mSelectedDayHeader.setText(DateTimeHelper.formatDisplayDate(mSelectedDate));
+    if (dayItems.isEmpty()) {
+      mSelectedDayCount.setVisibility(View.GONE);
     } else {
-      items = EventOccurrenceBuilder.buildUpcoming(mAllModels, now, mCurrentFilter);
-      mAdapter.setShowFullDate(true);
-      emptyMessage = getString(R.string.empty_upcoming);
+      mSelectedDayCount.setText(String.valueOf(dayItems.size()));
+      mSelectedDayCount.setVisibility(View.VISIBLE);
     }
 
-    mAdapter.submitList(items);
-    if (items.isEmpty()) {
+    List<ListItem> activeItems = mCurrentTab == TAB_CALENDAR ? dayItems : upcomingItems;
+    String emptyMessage = mCurrentTab == TAB_CALENDAR
+        ? getString(R.string.empty_day_events, DateTimeHelper.formatDisplayDate(mSelectedDate))
+        : getString(R.string.empty_upcoming);
+
+    if (activeItems.isEmpty()) {
       mEmptyStateView.setText(emptyMessage);
-      mEmptyStateView.setVisibility(View.VISIBLE);
+      mEmptyStateLayout.setVisibility(View.VISIBLE);
     } else {
-      mEmptyStateView.setVisibility(View.GONE);
+      mEmptyStateLayout.setVisibility(View.GONE);
     }
   }
 
@@ -339,7 +332,7 @@ public class MainActivity
     if (VERSION.SDK_INT >= VERSION_CODES.S && !mAlarmHelper.canScheduleAlarms()) {
       Intent settingsIntent = new Intent(
           Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-          android.net.Uri.parse("package:" + getPackageName()));
+          Uri.parse("package:" + getPackageName()));
       showPermissionBanner(
           getString(R.string.perm_exact_alarm_message),
           v -> safeStartActivity(settingsIntent));
