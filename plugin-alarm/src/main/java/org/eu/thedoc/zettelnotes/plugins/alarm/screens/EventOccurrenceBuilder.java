@@ -88,7 +88,6 @@ public final class EventOccurrenceBuilder {
     }
   }
 
-  private static final int UPCOMING_HORIZON_DAYS = 90;
   private static final int MAX_OCCURRENCES_PER_MODEL = 120;
 
   private static final Comparator<EventOccurrence> OCCURRENCE_COMPARATOR = (a, b) -> {
@@ -117,7 +116,6 @@ public final class EventOccurrenceBuilder {
     LocalDate today = now.toLocalDate();
     LocalDate tomorrow = today.plusDays(1);
     LocalDate weekEnd = today.plusDays(7);
-    LocalDate horizonEnd = today.plusDays(UPCOMING_HORIZON_DAYS);
 
     List<EventOccurrence> overdue = new ArrayList<>();
     List<EventOccurrence> todayList = new ArrayList<>();
@@ -134,27 +132,13 @@ public final class EventOccurrenceBuilder {
         continue;
       }
 
-      if (model.isRecurring()) {
-        RecurrenceRule rule = RecurrenceRule.parse(model.getRecurrence());
-        if (rule != null) {
-          List<LocalDate> dates = rule.expandDates(baseDate, today, horizonEnd, MAX_OCCURRENCES_PER_MODEL);
-          for (LocalDate d : dates) {
-            boolean isPastToday = d.equals(today) && isPastNow(model, d, now);
-            if (isPastToday && !rule.getUnit().isDateBased()) {
-              continue;
-            }
-            EventOccurrence occ = new EventOccurrence(
-                model, d, model.getMinuteOfDay(), model.isAllDay(), isPastToday, !d.equals(baseDate));
-            bucket(occ, today, tomorrow, weekEnd, overdue, todayList, tomorrowList, weekList, laterList);
-          }
-          continue;
-        }
-      }
-
-      boolean isOverdue = isPastNow(model, baseDate, now);
-      if (isOverdue) {
+      boolean isPast = isPastNow(model, baseDate, now);
+      if (baseDate.isBefore(today)) {
         overdue.add(new EventOccurrence(model, baseDate, model.getMinuteOfDay(), model.isAllDay(), true, false));
-      } else if (!baseDate.isAfter(horizonEnd)) {
+      } else if (baseDate.equals(today)) {
+        // Keep today's already-fired alarms under Today (highlighted red) so users can mark them Done.
+        todayList.add(new EventOccurrence(model, baseDate, model.getMinuteOfDay(), model.isAllDay(), isPast, false));
+      } else {
         EventOccurrence occ = new EventOccurrence(model, baseDate, model.getMinuteOfDay(), model.isAllDay(), false, false);
         bucket(occ, today, tomorrow, weekEnd, overdue, todayList, tomorrowList, weekList, laterList);
       }

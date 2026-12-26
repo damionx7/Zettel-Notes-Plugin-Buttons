@@ -31,11 +31,11 @@ public class EventOccurrenceBuilderTest {
   void groupsUpcomingSectionsAndFiltersTasks() {
     LocalDateTime now = LocalDateTime.of(2026, 12, 24, 10, 0);
     AlarmModel overdueTask = createModel(1, 20261223, 9 * 60, false, AlarmModel.TYPE_TASK, "Overdue lab", null);
-    AlarmModel todayAllDay = createModel(2, 20261224, -1, true, AlarmModel.TYPE_NOTE, "Christmas Eve", null);
-    AlarmModel tomorrowClass = createModel(3, 20261225, 22 * 60, false, AlarmModel.TYPE_NOTE, "Chemistry class", null);
-    AlarmModel weekly = createModel(4, 20261218, 8 * 60, false, AlarmModel.TYPE_NOTE, "Standup", "+1w");
+    AlarmModel todayPast = createModel(2, 20261224, 7 * 60, false, AlarmModel.TYPE_NOTE, "Morning goals", "+1d");
+    AlarmModel todayAllDay = createModel(3, 20261224, -1, true, AlarmModel.TYPE_NOTE, "Christmas Eve", null);
+    AlarmModel tomorrowClass = createModel(4, 20261225, 22 * 60, false, AlarmModel.TYPE_NOTE, "Chemistry class", null);
 
-    List<AlarmModel> models = List.of(overdueTask, todayAllDay, tomorrowClass, weekly);
+    List<AlarmModel> models = List.of(overdueTask, todayPast, todayAllDay, tomorrowClass);
     List<ListItem> allUpcoming = EventOccurrenceBuilder.buildUpcoming(models, now, Filter.ALL);
 
     Assertions.assertEquals(Section.OVERDUE, allUpcoming.get(0).section);
@@ -44,13 +44,17 @@ public class EventOccurrenceBuilderTest {
     Assertions.assertEquals(Section.TODAY, allUpcoming.get(2).section);
     Assertions.assertNotNull(allUpcoming.get(2).sectionSubtitle);
     Assertions.assertEquals("Christmas Eve", allUpcoming.get(3).occurrence.model.getDisplayText());
+    Assertions.assertFalse(allUpcoming.get(3).occurrence.overdue);
     Assertions.assertFalse(allUpcoming.get(3).showDate);
-    Assertions.assertEquals(Section.TOMORROW, allUpcoming.get(4).section);
-    Assertions.assertNotNull(allUpcoming.get(4).sectionSubtitle);
-    Assertions.assertEquals("Standup", allUpcoming.get(5).occurrence.model.getDisplayText());
-    Assertions.assertFalse(allUpcoming.get(5).showDate);
+    Assertions.assertEquals("Morning goals", allUpcoming.get(4).occurrence.model.getDisplayText());
+    Assertions.assertTrue(allUpcoming.get(4).occurrence.overdue);
+    Assertions.assertFalse(allUpcoming.get(4).showDate);
+    Assertions.assertEquals(Section.TOMORROW, allUpcoming.get(5).section);
+    Assertions.assertNotNull(allUpcoming.get(5).sectionSubtitle);
     Assertions.assertEquals("Chemistry class", allUpcoming.get(6).occurrence.model.getDisplayText());
     Assertions.assertFalse(allUpcoming.get(6).showDate);
+    // Daily recurring event must appear only once in Upcoming (not expanded across future days).
+    Assertions.assertEquals(7, allUpcoming.size());
 
     List<ListItem> tasksOnly = EventOccurrenceBuilder.buildUpcoming(models, now, Filter.TASKS);
     Assertions.assertEquals(2, tasksOnly.size());

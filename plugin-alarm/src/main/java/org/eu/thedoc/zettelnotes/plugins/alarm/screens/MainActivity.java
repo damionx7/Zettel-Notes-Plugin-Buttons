@@ -35,6 +35,7 @@ import org.eu.thedoc.zettelnotes.plugins.alarm.screens.EventOccurrenceBuilder.Fi
 import org.eu.thedoc.zettelnotes.plugins.alarm.screens.EventOccurrenceBuilder.ListItem;
 import org.eu.thedoc.zettelnotes.plugins.alarm.utils.AlarmHelper;
 import org.eu.thedoc.zettelnotes.plugins.alarm.utils.DateTimeHelper;
+import org.eu.thedoc.zettelnotes.plugins.alarm.utils.NotificationHelper;
 import org.eu.thedoc.zettelnotes.plugins.alarm.utils.ZettelIntentHelper;
 import org.eu.thedoc.zettelnotes.plugins.base.BaseActivity;
 import org.eu.thedoc.zettelnotes.plugins.base.utils.ToastsHelper;
@@ -294,9 +295,14 @@ public class MainActivity
 
   @Override
   public void onCheckTaskClick(@NonNull AlarmModel model) {
-    String replacement = model.transformChecked();
-    mRepository.delete(model);
-    safeStartActivity(ZettelIntentHelper.buildReplaceIntent(this, model, replacement));
+    new NotificationHelper(this).cancelNotification(AlarmReceiver.CHANNEL_ID_NOTIFY, model.getId());
+    mRepository.markDone(model.getId(), DateTimeHelper.getCurrentLocalDateTime(), result -> {
+      if (result == null) {
+        return;
+      }
+      runOnUiThread(() -> safeStartActivity(
+          ZettelIntentHelper.buildReplaceIntent(this, result.model, result.oldIndexes, result.replacement)));
+    });
   }
 
   private void safeStartActivity(@NonNull Intent intent) {

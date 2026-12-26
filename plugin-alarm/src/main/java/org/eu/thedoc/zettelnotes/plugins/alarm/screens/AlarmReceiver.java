@@ -105,7 +105,7 @@ public class AlarmReceiver
     notification.setContentIntent(contentPendingIntent);
 
     // Use a trampoline-free Activity for the Done action (Android 12+ blocks BroadcastReceiver -> startActivity).
-    if (model.isTask() && !model.isChecked()) {
+    if (!model.isChecked()) {
       Intent doneIntent = AlarmDoneActivity.createIntent(context, model.getId());
       PendingIntent donePendingIntent = PendingIntent.getActivity(
           context,

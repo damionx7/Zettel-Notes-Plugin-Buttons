@@ -33,10 +33,19 @@ public final class ZettelIntentHelper {
       @NonNull Context context,
       @NonNull AlarmModel model,
       @NonNull String replacement) {
+    return buildReplaceIntent(context, model, model.getEffectiveIndexes(), replacement);
+  }
+
+  @NonNull
+  public static Intent buildReplaceIntent(
+      @NonNull Context context,
+      @NonNull AlarmModel model,
+      @NonNull int[] indexes,
+      @NonNull String replacement) {
     AbstractPluginReceiver.IntentBuilder builder = AbstractPluginReceiver.IntentBuilder
         .getInstance()
         .setUri(model.getFileUri())
-        .setLineIndexes(model.getEffectiveIndexes())
+        .setLineIndexes(indexes)
         .setActionOpenAndReplace(replacement)
         .setEdit(true)
         .setRepository(model.getCategory());

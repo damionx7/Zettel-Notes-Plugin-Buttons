@@ -109,4 +109,27 @@ public final class EventTextFormatter {
     }
     return SCHEDULED_TAG.matcher(text).replaceAll("").replaceAll("[ \\t]{2,}", " ").trim();
   }
+
+  /**
+   * Replaces only the {@code [scheduled]: <...>} tag inside {@code rawBlock} with the next
+   * occurrence date/time, preserving surrounding text, task checkbox state, indentation, and line endings.
+   */
+  @NonNull
+  public static String rescheduleBlock(
+      @Nullable String rawBlock,
+      @NonNull String newDatePart,
+      @Nullable String newTimePart,
+      @Nullable String recurrence) {
+    String newHeader = formatScheduledHeader(newDatePart, newTimePart, recurrence);
+    if (rawBlock == null || rawBlock.isEmpty()) {
+      return newHeader;
+    }
+    Matcher matcher = SCHEDULED_TAG.matcher(rawBlock);
+    if (matcher.find()) {
+      return rawBlock.substring(0, matcher.start())
+          + newHeader
+          + rawBlock.substring(matcher.end());
+    }
+    return newHeader + "\n" + rawBlock;
+  }
 }

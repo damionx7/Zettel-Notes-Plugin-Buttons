@@ -10,7 +10,9 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import org.eu.thedoc.zettelnotes.plugins.alarm.parser.EventTextFormatter;
 import org.eu.thedoc.zettelnotes.plugins.alarm.parser.RecurrenceRule;
+import org.eu.thedoc.zettelnotes.plugins.alarm.parser.ScheduledEventParser;
 import org.eu.thedoc.zettelnotes.plugins.alarm.utils.AlarmHelper;
 import org.eu.thedoc.zettelnotes.plugins.alarm.utils.DateTimeHelper;
 
@@ -21,6 +23,31 @@ import org.eu.thedoc.zettelnotes.plugins.alarm.utils.DateTimeHelper;
  * are never dropped.
  */
 public class DatabaseRepository {
+
+  public static final class DoneResult {
+    @NonNull
+    public final AlarmModel model;
+    @NonNull
+    public final int[] oldIndexes;
+    @NonNull
+    public final String replacement;
+    public final boolean advancedToNext;
+
+    public DoneResult(
+        @NonNull AlarmModel model,
+        @NonNull int[] oldIndexes,
+        @NonNull String replacement,
+        boolean advancedToNext) {
+      this.model = model;
+      this.oldIndexes = oldIndexes;
+      this.replacement = replacement;
+      this.advancedToNext = advancedToNext;
+    }
+  }
+
+  public interface DoneCallback {
+    void onDone(@Nullable DoneResult result);
+  }
 
   private static final String TAG = "DatabaseRepository";
   private static final ExecutorService sExecutor = Executors.newSingleThreadExecutor(r -> {
@@ -105,27 +132,74 @@ public class DatabaseRepository {
     });
   }
 
-  public void markDoneById(int alarmId, @Nullable Runnable onComplete) {
+  /**
+   * Marks an event or task done on the background executor:
+   * recurring alarms advance to their next occurrence (updating Room & rescheduling),
+   * while one-shot alarms/tasks are unscheduled and removed.
+   */
+  public void markDone(int alarmId, @NonNull LocalDateTime now, @Nullable DoneCallback callback) {
     sExecutor.execute(() -> {
+      DoneResult result = null;
       try {
-        AlarmModel model = mDao.getById(alarmId);
-        if (model != null) {
-          mAlarmHelper.unschedule(model);
-          mDao.deleteById(alarmId);
-        }
+        result = markDoneSync(alarmId, now);
       } catch (Exception e) {
-        Log.e(TAG, "markDoneById failed", e);
-      } finally {
-        if (onComplete != null) {
-          onComplete.run();
-        }
+        Log.e(TAG, "markDone failed", e);
+      }
+      if (callback != null) {
+        callback.onDone(result);
       }
     });
   }
 
+  @WorkerThread
+  @Nullable
+  public DoneResult markDoneSync(int alarmId, @NonNull LocalDateTime now) {
+    AlarmModel model = mDao.getById(alarmId);
+    if (model == null) {
+      return null;
+    }
+
+    int[] oldIndexes = model.getEffectiveIndexes();
+    String source = (model.getRawBlock() != null && !model.getRawBlock().isEmpty())
+        ? model.getRawBlock()
+        : model.getText();
+
+    RecurrenceRule rule = model.isRecurring() ? RecurrenceRule.parse(model.getRecurrence()) : null;
+    if (rule != null) {
+      LocalDateTime base = model.getStartLocalDateTime();
+      LocalDateTime reference = now.isAfter(base) ? now : base;
+      LocalDateTime next = rule.nextAfter(base, reference);
+      String nextDateStr = DateTimeHelper.formatDate(next.toLocalDate());
+      String nextTimeStr = model.isAllDay() ? null : DateTimeHelper.formatTime(next.toLocalTime());
+      String newRawBlock = EventTextFormatter.rescheduleBlock(source, nextDateStr, nextTimeStr, rule.toNormalizedString());
+
+      mAlarmHelper.unschedule(model);
+      model.setEventDate(ScheduledEventParser.toDateInt(next.toLocalDate()));
+      model.setMinuteOfDay(model.isAllDay() ? -1 : next.getHour() * 60 + next.getMinute());
+      long nextMillis = DateTimeHelper.toEpochMillis(next);
+      model.setNextTriggerMillis(nextMillis);
+      model.setCalendar(DateTimeHelper.toCalendar(next));
+      model.setText(newRawBlock);
+      model.setRawBlock(newRawBlock);
+      model.setChecked(false);
+      int start = model.getLineStart();
+      int newEnd = start + newRawBlock.length();
+      model.setLineEnd(newEnd);
+      model.setIndexes(new int[]{start, newEnd});
+      mDao.update(model);
+      mAlarmHelper.schedule(model);
+      return new DoneResult(model, oldIndexes, newRawBlock, true);
+    }
+
+    String replacement = model.isTask() ? model.transformChecked() : model.transformCommented();
+    mAlarmHelper.unschedule(model);
+    mDao.deleteById(alarmId);
+    return new DoneResult(model, oldIndexes, replacement, false);
+  }
+
   /**
-   * Advances a recurring alarm past {@code now}, persists {@code nextTriggerMillis},
-   * and schedules its next trigger.
+   * Advances a recurring alarm's trigger past {@code now} without changing {@code eventDate}
+   * so today's event remains visible until the user explicitly marks it Done.
    */
   @WorkerThread
   public void advanceAndRescheduleSync(@NonNull AlarmModel model) {
