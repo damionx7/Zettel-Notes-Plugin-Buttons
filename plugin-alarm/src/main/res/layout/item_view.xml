@@ -11,6 +11,7 @@
     android:layout_marginBottom="3dp"
     android:clickable="true"
     android:focusable="true"
+    app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
     app:cardCornerRadius="12dp"
     app:strokeColor="?attr/colorOutlineVariant"
     app:strokeWidth="1dp">

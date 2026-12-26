@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import com.google.android.material.color.DynamicColors;
 import org.eu.thedoc.zettelnotes.plugins.alarm.R;
 
 public class DateTimeActivity
@@ -15,6 +16,7 @@ public class DateTimeActivity
 
   @Override
   public void onCreate(@Nullable Bundle savedInstanceState) {
+    DynamicColors.applyToActivityIfAvailable(this);
     super.onCreate(savedInstanceState);
     setContentView(R.layout.date_time_activity);
 

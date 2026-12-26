@@ -7,6 +7,7 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import com.google.android.material.color.DynamicColors;
 import org.eu.thedoc.zettelnotes.plugins.alarm.database.AlarmModel;
 import org.eu.thedoc.zettelnotes.plugins.alarm.database.DatabaseRepository;
 import org.eu.thedoc.zettelnotes.plugins.alarm.utils.AlarmHelper;
@@ -34,6 +35,7 @@ public class AlarmDoneActivity
 
   @Override
   protected void onCreate(@Nullable Bundle savedInstanceState) {
+    DynamicColors.applyToActivityIfAvailable(this);
     super.onCreate(savedInstanceState);
 
     int alarmId = getIntent() != null ? getIntent().getIntExtra(AlarmHelper.EXTRA_ALARM_ID, -1) : -1;

@@ -115,9 +115,9 @@ public class EventListAdapter
       mCountView = itemView.findViewById(R.id.text_section_count);
       Context ctx = itemView.getContext();
       mColorError = MaterialColors.getColor(
-          itemView, androidx.appcompat.R.attr.colorError, ContextCompat.getColor(ctx, android.R.color.holo_red_dark));
+          itemView, com.google.android.material.R.attr.colorError, ContextCompat.getColor(ctx, android.R.color.holo_red_dark));
       mColorPrimary = MaterialColors.getColor(
-          itemView, androidx.appcompat.R.attr.colorPrimary, ContextCompat.getColor(ctx, android.R.color.holo_blue_dark));
+          itemView, com.google.android.material.R.attr.colorPrimary, ContextCompat.getColor(ctx, android.R.color.holo_blue_dark));
     }
 
     void bind(@NonNull Section section, String subtitle, int count) {
@@ -177,11 +177,11 @@ public class EventListAdapter
 
       Context ctx = itemView.getContext();
       mColorPrimary = MaterialColors.getColor(
-          itemView, androidx.appcompat.R.attr.colorPrimary, ContextCompat.getColor(ctx, android.R.color.holo_blue_dark));
+          itemView, com.google.android.material.R.attr.colorPrimary, ContextCompat.getColor(ctx, android.R.color.holo_blue_dark));
       mColorTertiary = MaterialColors.getColor(
           itemView, com.google.android.material.R.attr.colorTertiary, mColorPrimary);
       mColorError = MaterialColors.getColor(
-          itemView, androidx.appcompat.R.attr.colorError, ContextCompat.getColor(ctx, android.R.color.holo_red_dark));
+          itemView, com.google.android.material.R.attr.colorError, ContextCompat.getColor(ctx, android.R.color.holo_red_dark));
       mColorOnSurface = MaterialColors.getColor(
           itemView, com.google.android.material.R.attr.colorOnSurface, ContextCompat.getColor(ctx, android.R.color.black));
       mColorOnSurfaceVariant = MaterialColors.getColor(

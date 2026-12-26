@@ -37,7 +37,7 @@
            android:name=".screens.DateTimeActivity"
            android:label="Date Time"
            android:exported="true"
-           android:theme="@style/AppThemeTransparent">
+           android:theme="@style/AlarmThemeTransparent">
 
             <intent-filter>
                 <action android:name="org.eu.thedoc.zettelnotes.intent.buttons.alarm" />
@@ -49,7 +49,7 @@
            android:name=".screens.AlarmDoneActivity"
            android:exported="false"
            android:excludeFromRecents="true"
-           android:theme="@style/AppThemeTransparent" />
+           android:theme="@style/AlarmThemeTransparent" />
 
         <service
            android:name=".screens.DatabaseService"
