@@ -1,7 +1,11 @@
+import java.time.LocalDate
+
 // Applies shared defaults (SDK versions, signing, versioning, build types,
 // dependencies) to every com.android.application module.
 
-import java.time.LocalDate
+def versionMajor = LocalDate.now().year
+def versionMinor = LocalDate.now().monthValue
+def versionPatch = LocalDate.now().dayOfMonth
 
 subprojects { subproject ->
     subproject.plugins.withId("com.android.application") {
@@ -14,9 +18,9 @@ subprojects { subproject ->
 
     ext {
         packageName = ''
-        versionMajor = LocalDate.now().year
-        versionMinor = LocalDate.now().monthValue
-        versionPatch = LocalDate.now().dayOfMonth
+
+        appVersionCode = ((versionMajor * 10000 + versionMinor * 100 + versionPatch) * 100 + (System.getenv("RELEASE_SEQ") ?: "0").toInteger())
+        appVersionName =  "${versionMajor}.${versionMinor}.${versionPatch}"
     }
 
     afterEvaluate {
@@ -41,8 +45,9 @@ subprojects { subproject ->
                     targetSdk project.targetSdk
 
                     applicationId "${subproject.packageName}"
-                    versionCode((versionMajor * 10000 + versionMinor * 100 + versionPatch) * 100 + (System.getenv("RELEASE_SEQ") ?: "0").toInteger())
-                    versionName "${versionMajor}.${versionMinor}.${versionPatch}"
+
+                    versionCode = subproject.ext.appVersionCode
+                    versionName = subproject.ext.appVersionName
 
                     signingConfig signingConfigs.config
 
