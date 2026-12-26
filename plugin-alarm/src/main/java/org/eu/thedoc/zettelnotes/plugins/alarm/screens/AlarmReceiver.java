@@ -15,6 +15,7 @@ import org.eu.thedoc.zettelnotes.plugins.alarm.database.AlarmModel;
 import org.eu.thedoc.zettelnotes.plugins.alarm.database.DatabaseRepository;
 import org.eu.thedoc.zettelnotes.plugins.alarm.utils.AlarmHelper;
 import org.eu.thedoc.zettelnotes.plugins.alarm.utils.NotificationHelper;
+import org.eu.thedoc.zettelnotes.plugins.alarm.utils.ZettelIntentHelper;
 
 /**
  * Fires reminders by loading the current {@link AlarmModel} from Room (via {@code goAsync()})
