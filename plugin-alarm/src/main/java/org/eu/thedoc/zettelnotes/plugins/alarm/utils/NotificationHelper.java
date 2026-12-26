@@ -60,7 +60,7 @@ public class NotificationHelper {
     Context themed = new ContextThemeWrapper(mContext, org.eu.thedoc.zettelnotes.plugins.base.R.style.AppTheme);
     Context dynamic = DynamicColors.wrapContextIfAvailable(themed);
     int fallback = ContextCompat.getColor(mContext, org.eu.thedoc.zettelnotes.plugins.base.R.color.ic_launcher_background);
-    return MaterialColors.getColor(dynamic, com.google.android.material.R.attr.colorPrimary, fallback);
+    return MaterialColors.getColor(dynamic, androidx.appcompat.R.attr.colorPrimary, fallback);
   }
 
   public void createNotificationChannel(String channelID, String channelName) {
