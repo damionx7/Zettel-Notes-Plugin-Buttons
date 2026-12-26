@@ -250,7 +250,7 @@ public class EventListAdapter
       }
       setStartIcon(mMetaView, R.drawable.ic_file, mColorOnSurfaceVariant);
 
-      mCheckButton.setVisibility(model.isTask() && !model.isChecked() ? View.VISIBLE : View.GONE);
+      mCheckButton.setVisibility(!model.isChecked() ? View.VISIBLE : View.GONE);
       mCardView.setOnClickListener(v -> listener.onEventClick(model));
       mCheckButton.setOnClickListener(v -> listener.onCheckTaskClick(model));
       mDeleteButton.setOnClickListener(v -> listener.onDeleteClick(model));

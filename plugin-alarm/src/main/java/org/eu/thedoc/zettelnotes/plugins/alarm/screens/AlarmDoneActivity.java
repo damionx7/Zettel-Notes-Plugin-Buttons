@@ -7,28 +7,22 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import org.eu.thedoc.zettelnotes.plugins.alarm.database.AlarmModel;
 import org.eu.thedoc.zettelnotes.plugins.alarm.database.DatabaseRepository;
 import org.eu.thedoc.zettelnotes.plugins.alarm.utils.AlarmHelper;
+import org.eu.thedoc.zettelnotes.plugins.alarm.utils.DateTimeHelper;
 import org.eu.thedoc.zettelnotes.plugins.alarm.utils.NotificationHelper;
 import org.eu.thedoc.zettelnotes.plugins.alarm.utils.ZettelIntentHelper;
 
 /**
  * Trampoline-free Activity invoked by the notification "Done" button.
- * Cancels the notification, removes/unschedules the alarm in Room, and forwards
- * the task completion replacement intent to Zettel Notes.
+ * Cancels the notification, marks the alarm done (advancing recurring alarms to their next
+ * occurrence, or removing one-shot events/tasks), and forwards the note update to Zettel Notes.
  */
 public class AlarmDoneActivity
     extends AppCompatActivity {
 
   private static final String TAG = "AlarmDoneActivity";
-  private static final ExecutorService sExecutor = Executors.newSingleThreadExecutor(r -> {
-    Thread t = new Thread(r, "plugin-alarm-done");
-    t.setDaemon(true);
-    return t;
-  });
 
   @NonNull
   public static Intent createIntent(@NonNull Context context, int alarmId) {
@@ -51,31 +45,21 @@ public class AlarmDoneActivity
     Context appContext = getApplicationContext();
     new NotificationHelper(appContext).cancelNotification(AlarmReceiver.CHANNEL_ID_NOTIFY, alarmId);
 
-    sExecutor.execute(() -> {
-      try {
-        DatabaseRepository repository = new DatabaseRepository(appContext);
-        AlarmModel model = repository.getByIdSync(alarmId);
-        if (model == null) {
-          runOnUiThread(this::finish);
-          return;
-        }
-        String replacement = model.transformChecked();
-        repository.markDoneById(alarmId, null);
-
-        runOnUiThread(() -> {
-          try {
-            Intent replaceIntent = ZettelIntentHelper.buildReplaceIntent(this, model, replacement);
+    DatabaseRepository repository = new DatabaseRepository(appContext);
+    repository.markDone(alarmId, DateTimeHelper.getCurrentLocalDateTime(), result -> {
+      runOnUiThread(() -> {
+        try {
+          if (result != null) {
+            Intent replaceIntent = ZettelIntentHelper.buildReplaceIntent(
+                this, result.model, result.oldIndexes, result.replacement);
             startActivity(replaceIntent);
-          } catch (Exception e) {
-            Log.e(TAG, "Failed opening Zettel Notes to mark task done", e);
-          } finally {
-            finish();
           }
-        });
-      } catch (Exception e) {
-        Log.e(TAG, "Failed processing Done action for id=" + alarmId, e);
-        runOnUiThread(this::finish);
-      }
+        } catch (Exception e) {
+          Log.e(TAG, "Failed opening Zettel Notes to update event", e);
+        } finally {
+          finish();
+        }
+      });
     });
   }
 }

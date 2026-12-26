@@ -8,6 +8,7 @@ import androidx.room.Insert;
 import androidx.room.OnConflictStrategy;
 import androidx.room.Query;
 import androidx.room.Transaction;
+import androidx.room.Update;
 import java.util.List;
 
 @Dao
@@ -18,6 +19,9 @@ public interface AlarmModelDao {
 
   @Insert(onConflict = OnConflictStrategy.REPLACE)
   List<Long> insert(List<AlarmModel> models);
+
+  @Update
+  int update(AlarmModel model);
 
   @Delete
   int delete(AlarmModel model);
@@ -43,10 +47,10 @@ public interface AlarmModelDao {
   @Query("SELECT * FROM AlarmModel WHERE id = :id LIMIT 1")
   AlarmModel getById(int id);
 
-  @Query("SELECT * FROM AlarmModel ORDER BY nextTriggerMillis ASC, eventDate ASC, minuteOfDay ASC")
+  @Query("SELECT * FROM AlarmModel ORDER BY eventDate ASC, minuteOfDay ASC, nextTriggerMillis ASC")
   LiveData<List<AlarmModel>> observeAll();
 
-  @Query("SELECT * FROM AlarmModel ORDER BY nextTriggerMillis ASC, eventDate ASC, minuteOfDay ASC")
+  @Query("SELECT * FROM AlarmModel ORDER BY eventDate ASC, minuteOfDay ASC, nextTriggerMillis ASC")
   List<AlarmModel> getAll();
 
   @Query("SELECT * FROM AlarmModel WHERE checked = 0 AND nextTriggerMillis > :afterMillis ORDER BY nextTriggerMillis ASC")

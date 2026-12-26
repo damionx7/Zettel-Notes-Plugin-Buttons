@@ -42,4 +42,17 @@ public class EventTextFormatterTest {
     Assertions.assertEquals("", EventTextFormatter.stripScheduledTag("[scheduled]: <2026-12-24>"));
     Assertions.assertEquals("Chemistry class", EventTextFormatter.stripScheduledTag("Chemistry class [scheduled]: <2026-12-25 22:00>"));
   }
+
+  @Test
+  void reschedulesBlockPreservingContent() {
+    Assertions.assertEquals(
+        "[scheduled]: <2026-12-27 07:00 +1d>\n## Life Goals",
+        EventTextFormatter.rescheduleBlock("[scheduled]: <2026-12-26 07:00 +1d>\n## Life Goals", "2026-12-27", "07:00", "+1d"));
+    Assertions.assertEquals(
+        "[scheduled]: <2026-12-27 07:00 +1d>\r\n## Life Goals",
+        EventTextFormatter.rescheduleBlock("[scheduled]: <2026-12-26 07:00 +1d>\r\n## Life Goals", "2026-12-27", "07:00", "+1d"));
+    Assertions.assertEquals(
+        "- [ ] Weekly review [scheduled]: <2027-01-02 +1w>",
+        EventTextFormatter.rescheduleBlock("- [ ] Weekly review [scheduled]: <2026-12-26 .+1w>", "2027-01-02", null, "+1w"));
+  }
 }
