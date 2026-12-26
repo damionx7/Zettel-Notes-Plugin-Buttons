@@ -1,36 +1,36 @@
 package org.eu.thedoc.zettelnotes.plugins.alarm.screens;
 
-import android.app.DatePickerDialog;
-import android.app.DatePickerDialog.OnDateSetListener;
 import android.app.Dialog;
-import android.app.TimePickerDialog;
-import android.app.TimePickerDialog.OnTimeSetListener;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.text.format.DateFormat;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
-import android.widget.DatePicker;
 import android.widget.TextView;
-import android.widget.TimePicker;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatDialogFragment;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.chip.ChipGroup;
+import com.google.android.material.datepicker.MaterialDatePicker;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
+import com.google.android.material.timepicker.MaterialTimePicker;
+import com.google.android.material.timepicker.TimeFormat;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneOffset;
 import org.eu.thedoc.zettelnotes.plugins.alarm.R;
 import org.eu.thedoc.zettelnotes.plugins.alarm.parser.EventTextFormatter;
 import org.eu.thedoc.zettelnotes.plugins.alarm.parser.RecurrenceRule;
@@ -39,10 +39,11 @@ import org.eu.thedoc.zettelnotes.plugins.alarm.parser.ScheduledEventParser.Parse
 import org.eu.thedoc.zettelnotes.plugins.alarm.utils.DateTimeHelper;
 
 public class DateTimeDialogFragment
-    extends AppCompatDialogFragment
-    implements OnDateSetListener, OnTimeSetListener {
+    extends AppCompatDialogFragment {
 
   private static final String TAG = "DateTimeDialog";
+  private static final String TAG_DATE_PICKER = "MATERIAL_DATE_PICKER";
+  private static final String TAG_TIME_PICKER = "MATERIAL_TIME_PICKER";
   private static final String ARGS_TEXT = "args-text";
 
   private TextInputLayout mInputLayout;
@@ -140,20 +141,10 @@ public class DateTimeDialogFragment
       updatePreview();
     });
 
-    dateButton.setOnClickListener(v -> {
-      LocalDate date = readDateOrDefault();
-      new DatePickerDialog(
-          requireContext(),
-          this,
-          date.getYear(),
-          date.getMonthValue() - 1,
-          date.getDayOfMonth()).show();
-    });
+    reattachPickerListeners();
 
-    mTimeButton.setOnClickListener(v -> {
-      LocalTime time = readTimeOrDefault();
-      new TimePickerDialog(requireContext(), this, time.getHour(), time.getMinute(), false).show();
-    });
+    dateButton.setOnClickListener(v -> showDatePicker());
+    mTimeButton.setOnClickListener(v -> showTimePicker());
 
     // Day chips
     root.findViewById(R.id.chip_today).setOnClickListener(v -> applyDate(LocalDate.now()));
@@ -353,14 +344,53 @@ public class DateTimeDialogFragment
     return mLastTime;
   }
 
-  @Override
-  public void onDateSet(DatePicker view, int year, int month, int dayOfMonth) {
-    applyDate(LocalDate.of(year, month + 1, dayOfMonth));
+  private void showDatePicker() {
+    LocalDate date = readDateOrDefault();
+    long selectionUtcMillis = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli();
+    MaterialDatePicker<Long> picker = MaterialDatePicker.Builder.datePicker()
+        .setTitleText(R.string.picker_date)
+        .setSelection(selectionUtcMillis)
+        .build();
+    attachDatePickerListener(picker);
+    picker.show(getChildFragmentManager(), TAG_DATE_PICKER);
   }
 
-  @Override
-  public void onTimeSet(TimePicker view, int hourOfDay, int minute) {
-    applyTime(LocalTime.of(hourOfDay, minute));
+  private void showTimePicker() {
+    LocalTime time = readTimeOrDefault();
+    int timeFormat = DateFormat.is24HourFormat(requireContext()) ? TimeFormat.CLOCK_24H : TimeFormat.CLOCK_12H;
+    MaterialTimePicker picker = new MaterialTimePicker.Builder()
+        .setTitleText(R.string.picker_time)
+        .setTimeFormat(timeFormat)
+        .setHour(time.getHour())
+        .setMinute(time.getMinute())
+        .build();
+    attachTimePickerListener(picker);
+    picker.show(getChildFragmentManager(), TAG_TIME_PICKER);
+  }
+
+  @SuppressWarnings("unchecked")
+  private void reattachPickerListeners() {
+    if (getChildFragmentManager().findFragmentByTag(TAG_DATE_PICKER) instanceof MaterialDatePicker<?> datePicker) {
+      attachDatePickerListener((MaterialDatePicker<Long>) datePicker);
+    }
+    if (getChildFragmentManager().findFragmentByTag(TAG_TIME_PICKER) instanceof MaterialTimePicker timePicker) {
+      attachTimePickerListener(timePicker);
+    }
+  }
+
+  private void attachDatePickerListener(@NonNull MaterialDatePicker<Long> picker) {
+    picker.clearOnPositiveButtonClickListeners();
+    picker.addOnPositiveButtonClickListener(selection -> {
+      if (selection != null) {
+        applyDate(Instant.ofEpochMilli(selection).atZone(ZoneOffset.UTC).toLocalDate());
+      }
+    });
+  }
+
+  private void attachTimePickerListener(@NonNull MaterialTimePicker picker) {
+    picker.clearOnPositiveButtonClickListeners();
+    picker.addOnPositiveButtonClickListener(
+        v -> applyTime(LocalTime.of(picker.getHour(), picker.getMinute())));
   }
 
   public interface Listener {

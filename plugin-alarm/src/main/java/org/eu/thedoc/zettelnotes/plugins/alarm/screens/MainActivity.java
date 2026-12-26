@@ -12,7 +12,6 @@ import android.util.Log;
 import android.view.View;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -20,6 +19,8 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.chip.ChipGroup;
+import com.google.android.material.color.DynamicColors;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.tabs.TabLayout;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -84,6 +85,7 @@ public class MainActivity
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
+    DynamicColors.applyToActivityIfAvailable(this);
     super.onCreate(savedInstanceState);
     setContentView(R.layout.activity_main);
     setTitle(R.string.title_alarms);
@@ -281,7 +283,7 @@ public class MainActivity
 
   @Override
   public void onDeleteClick(@NonNull AlarmModel model) {
-    new AlertDialog.Builder(this)
+    new MaterialAlertDialogBuilder(this)
         .setTitle(R.string.confirm_delete_title)
         .setMessage(R.string.confirm_delete_message)
         .setPositiveButton(R.string.action_delete, (dialog, which) -> {

@@ -7,9 +7,12 @@ import android.app.NotificationManager;
 import android.content.Context;
 import android.os.Build;
 import androidx.annotation.NonNull;
+import androidx.appcompat.view.ContextThemeWrapper;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
+import com.google.android.material.color.DynamicColors;
+import com.google.android.material.color.MaterialColors;
 
 @SuppressLint("MissingPermission")
 public class NotificationHelper {
@@ -41,7 +44,7 @@ public class NotificationHelper {
         .setTicker(ticker)
         .setPriority(silent ? NotificationCompat.PRIORITY_LOW : NotificationCompat.PRIORITY_HIGH)
         .setWhen(System.currentTimeMillis())
-        .setColor(ContextCompat.getColor(mContext, org.eu.thedoc.zettelnotes.plugins.base.R.color.ic_launcher_background))
+        .setColor(resolveNotificationAccentColor())
         .setAutoCancel(!silent)
         .setSilent(silent);
     if (!silent) {
@@ -51,6 +54,13 @@ public class NotificationHelper {
       builder.setStyle(new NotificationCompat.BigTextStyle().bigText(expandedText));
     }
     return builder;
+  }
+
+  private int resolveNotificationAccentColor() {
+    Context themed = new ContextThemeWrapper(mContext, org.eu.thedoc.zettelnotes.plugins.base.R.style.AppTheme);
+    Context dynamic = DynamicColors.wrapContextIfAvailable(themed);
+    int fallback = ContextCompat.getColor(mContext, org.eu.thedoc.zettelnotes.plugins.base.R.color.ic_launcher_background);
+    return MaterialColors.getColor(dynamic, com.google.android.material.R.attr.colorPrimary, fallback);
   }
 
   public void createNotificationChannel(String channelID, String channelName) {

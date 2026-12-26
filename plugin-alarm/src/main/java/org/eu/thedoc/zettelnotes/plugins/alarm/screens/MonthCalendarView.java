@@ -83,11 +83,11 @@ public class MonthCalendarView
     mColorOnSurfaceVariant = MaterialColors.getColor(
         this, com.google.android.material.R.attr.colorOnSurfaceVariant, mColorOnSurface);
     mColorPrimary = MaterialColors.getColor(
-        this, androidx.appcompat.R.attr.colorPrimary, ContextCompat.getColor(context, android.R.color.holo_blue_dark));
+        this, com.google.android.material.R.attr.colorPrimary, ContextCompat.getColor(context, android.R.color.holo_blue_dark));
     mColorOnPrimary = MaterialColors.getColor(
         this, com.google.android.material.R.attr.colorOnPrimary, ContextCompat.getColor(context, android.R.color.white));
     mColorError = MaterialColors.getColor(
-        this, androidx.appcompat.R.attr.colorError, ContextCompat.getColor(context, android.R.color.holo_red_dark));
+        this, com.google.android.material.R.attr.colorError, ContextCompat.getColor(context, android.R.color.holo_red_dark));
 
     mHeaderHeight = dp(28);
     mRowHeight = dp(48);
