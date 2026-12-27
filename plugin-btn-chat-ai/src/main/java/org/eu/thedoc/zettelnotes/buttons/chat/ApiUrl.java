@@ -96,6 +96,17 @@ public class ApiUrl {
     return mBaseUrl.host();
   }
 
+  /**
+   * @return false also for an address that is not valid
+   */
+  public static boolean isOpenAi(@Nullable String url) {
+    try {
+      return parse(url).isOpenAi();
+    } catch (IllegalArgumentException e) {
+      return false;
+    }
+  }
+
   public boolean isOpenAi() {
     return mBaseUrl.host().equals(OPENAI_HOST);
   }
