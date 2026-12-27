@@ -106,6 +106,22 @@ public class ChatViewModel
     notifyChanged();
   }
 
+  public void loadChats(@NonNull ChatStore.Listener<List<Chat>> listener) {
+    mChatStore.loadAll(listener);
+  }
+
+  public void deleteChat(@NonNull Chat chat) {
+    if (chat.getId().equals(mChat.getId())) {
+      openChat(new Chat());
+    }
+    mChatStore.delete(chat.getId());
+  }
+
+  public void deleteAllChats() {
+    openChat(new Chat());
+    mChatStore.deleteAll();
+  }
+
   public boolean isNoteIncluded() {
     return mIncludeNote;
   }

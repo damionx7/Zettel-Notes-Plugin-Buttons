@@ -17,6 +17,7 @@ public class MessageAdapter
   private List<Message> mMessages = Collections.emptyList();
   //size of the list at the last change, since the list itself is updated in place
   private int mCount;
+  private String mChatId;
 
   public MessageAdapter(@NonNull Context context, @NonNull Listener listener) {
     mMarkwon = Markwon.create(context);
@@ -24,14 +25,18 @@ public class MessageAdapter
   }
 
   /**
-   * @return true if messages were added
+   * @return true if messages were added, or another chat was opened
    */
-  public boolean setMessages(@NonNull List<Message> messages) {
+  public boolean setMessages(@NonNull String chatId, @NonNull List<Message> messages) {
     int previous = mCount;
+    boolean sameChat = chatId.equals(mChatId);
+    mChatId = chatId;
     mMessages = messages;
     mCount = messages.size();
 
-    if (mCount > previous) {
+    if (!sameChat) {
+      notifyDataSetChanged();
+    } else if (mCount > previous) {
       notifyItemRangeInserted(previous, mCount - previous);
     } else if (mCount == previous && mCount > 0) {
       //only the last reply changes
@@ -39,7 +44,7 @@ public class MessageAdapter
     } else {
       notifyDataSetChanged();
     }
-    return mCount > previous;
+    return !sameChat || mCount > previous;
   }
 
   @Override

@@ -53,4 +53,11 @@
     <string name="prefs_save_chats_key" translatable="false">prefs_save_chats_key</string>
     <string name="prefs_save_chats_title">Save chats</string>
     <string name="prefs_save_chats_summary">Keep chats encrypted on this device and reopen the last one. Chats already saved stay until you delete them.</string>
+    <string name="menu_new_chat">New chat</string>
+    <string name="history_title">Saved chats</string>
+    <string name="history_empty">No saved chats yet</string>
+    <string name="history_delete">Delete chat</string>
+    <string name="history_delete_all">Delete all</string>
+    <string name="history_delete_all_title">Delete all chats?</string>
+    <string name="history_delete_all_message">This can\'t be undone.</string>
 </resources>
