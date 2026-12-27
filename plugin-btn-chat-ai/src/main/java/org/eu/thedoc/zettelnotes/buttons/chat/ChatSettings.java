@@ -147,6 +147,10 @@ public class ChatSettings {
     mPrefs.edit().putBoolean(key(R.string.prefs_note_sending_accepted_key), true).apply();
   }
 
+  public boolean isSaveChats() {
+    return mPrefs.getBoolean(key(R.string.prefs_save_chats_key), true);
+  }
+
   public boolean isMaterialYou() {
     return mPrefs.getBoolean(key(R.string.prefs_material_you_key), true);
   }

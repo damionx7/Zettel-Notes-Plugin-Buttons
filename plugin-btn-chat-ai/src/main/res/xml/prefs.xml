@@ -45,6 +45,12 @@
            app:defaultValue="false" />
 
         <SwitchPreferenceCompat
+           android:title="@string/prefs_save_chats_title"
+           android:key="@string/prefs_save_chats_key"
+           android:summary="@string/prefs_save_chats_summary"
+           app:defaultValue="true" />
+
+        <SwitchPreferenceCompat
            android:title="@string/prefs_material_you_title"
            android:key="@string/prefs_material_you_key"
            android:summary="@string/prefs_material_you_summary"

@@ -38,6 +38,7 @@ public class Button
         String selected = mCallback.getTextSelected(false);
         Intent intent = new Intent(INTENT_ACTION)
             .putExtra(ChatActivity.INTENT_EXTRA_TEXT_SELECTED, selected)
+            .putExtra(ChatActivity.INTENT_EXTRA_NOTE_NAME, mCallback.getFileName())
             .putExtra(ChatActivity.INTENT_EXTRA_BUTTON_MODE, true);
         if (selected == null || selected.isEmpty()) {
           String note = mCallback.getTextSelected(true);
@@ -45,8 +46,7 @@ public class Button
             String capped = NoteContext.cap(note);
             intent
                 .putExtra(ChatActivity.INTENT_EXTRA_NOTE_TEXT, capped)
-                .putExtra(ChatActivity.INTENT_EXTRA_NOTE_CAPPED, capped.length() < note.length())
-                .putExtra(ChatActivity.INTENT_EXTRA_NOTE_NAME, mCallback.getFileName());
+                .putExtra(ChatActivity.INTENT_EXTRA_NOTE_CAPPED, capped.length() < note.length());
           }
         }
         mCallback.startActivityForResult(intent);
