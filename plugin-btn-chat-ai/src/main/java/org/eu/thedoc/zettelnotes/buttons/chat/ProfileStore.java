@@ -26,6 +26,56 @@ public class ProfileStore {
     mPrefs = prefs;
   }
 
+  /**
+   * Turns the settings of a version without profiles into a profile. Does nothing if that was done before.
+   */
+  void moveOldSettings() {
+    if (mPrefs.contains(key(R.string.prefs_profiles_key))) {
+      return;
+    }
+    Profile free = newFreeProfile();
+    free.setModel(mPrefs.getString(key(R.string.prefs_free_model_key), ""));
+    free.setAccepted(mPrefs.getBoolean(key(R.string.prefs_free_server_accepted_key), false));
+
+    boolean hasApiKey = new File(SecretStore.getFolder(mContext), KEY_FILE).exists()
+        || !mPrefs.getString(key(R.string.prefs_api_key), "").isBlank();
+    Profile moved = Profile.fromOldSettings(hasApiKey, mPrefs.getString(key(R.string.prefs_api_url_key), ""),
+        mPrefs.getString(key(R.string.prefs_api_model_key), ""));
+    if (moved != null) {
+      moved.setAccepted(mPrefs.getBoolean(key(R.string.prefs_note_sending_accepted_key), false));
+    }
+
+    //one edit, so that the old settings are never gone without the new ones
+    mPrefs.edit()
+        .putString(key(R.string.prefs_profiles_key), ProfileList.create(free, moved).toJson())
+        .remove(key(R.string.prefs_api_url_key))
+        .remove(key(R.string.prefs_api_model_key))
+        .remove(key(R.string.prefs_free_model_key))
+        .remove(key(R.string.prefs_free_server_accepted_key))
+        .remove(key(R.string.prefs_note_sending_accepted_key))
+        .apply();
+  }
+
+  /**
+   * Oldest versions kept the API key unencrypted in the settings. Call after {@link #moveOldSettings()}.
+   */
+  void encryptOldApiKey() {
+    String plain = mPrefs.getString(key(R.string.prefs_api_key), "");
+    if (plain.isEmpty()) {
+      return;
+    }
+    Profile moved = find(Profile.ID_MOVED);
+    try {
+      if (moved != null && getApiKey(moved).isEmpty()) {
+        setApiKey(moved, plain);
+      }
+      mPrefs.edit().remove(key(R.string.prefs_api_key)).apply();
+    } catch (IOException | GeneralSecurityException e) {
+      //stays where it is, and is tried again next time
+      Log.w(TAG, "API key was not encrypted", e);
+    }
+  }
+
   @NonNull
   public List<Profile> getProfiles() {
     return load().getAll();
@@ -86,7 +136,8 @@ public class ProfileStore {
   public String getApiKey(@NonNull Profile profile) {
     File file = getApiKeyFile(profile);
     if (!file.exists()) {
-      return "";
+      //not empty only if encrypting it failed
+      return profile.getId().equals(Profile.ID_MOVED) ? mPrefs.getString(key(R.string.prefs_api_key), "") : "";
     }
     try {
       return SecretStore.read(file);
@@ -110,6 +161,9 @@ public class ProfileStore {
   }
 
   private void deleteApiKeyFile(Profile profile) {
+    if (profile.getId().equals(Profile.ID_MOVED)) {
+      mPrefs.edit().remove(key(R.string.prefs_api_key)).apply();
+    }
     File file = getApiKeyFile(profile);
     if (file.exists() && !file.delete()) {
       Log.w(TAG, "API key file was not deleted");
