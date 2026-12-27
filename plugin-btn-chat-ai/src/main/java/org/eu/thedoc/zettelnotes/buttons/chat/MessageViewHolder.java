@@ -18,6 +18,7 @@ public class MessageViewHolder
   private final TextView mNotice;
   @Nullable
   private final View mActions;
+  private final MessageAdapter.Listener mListener;
   private Message mMessage;
 
   public MessageViewHolder(
@@ -26,19 +27,14 @@ public class MessageViewHolder
       @NonNull MessageAdapter.Listener listener) {
     super(itemView);
     mMarkwon = markwon;
+    mListener = listener;
     mText = itemView.findViewById(R.id.message_text);
     mNotice = itemView.findViewById(R.id.message_notice);
     mActions = itemView.findViewById(R.id.message_actions);
 
     if (mActions != null) {
-      View insert = itemView.findViewById(R.id.message_insert);
-      insert.setVisibility(listener.canInsert() ? View.VISIBLE : View.GONE);
-      insert.setOnClickListener(v -> listener.onInsertClick(mMessage.getContent()));
-
-      View replace = itemView.findViewById(R.id.message_replace);
-      replace.setVisibility(listener.canReplace() ? View.VISIBLE : View.GONE);
-      replace.setOnClickListener(v -> listener.onReplaceClick(mMessage.getContent()));
-
+      itemView.findViewById(R.id.message_insert).setOnClickListener(v -> listener.onInsertClick(mMessage.getContent()));
+      itemView.findViewById(R.id.message_replace).setOnClickListener(v -> listener.onReplaceClick(mMessage.getContent()));
       itemView.findViewById(R.id.message_copy).setOnClickListener(v -> listener.onCopyClick(mMessage.getContent()));
     }
   }
@@ -57,6 +53,8 @@ public class MessageViewHolder
     }
     if (mActions != null) {
       mActions.setVisibility(streaming || empty ? View.GONE : View.VISIBLE);
+      mActions.findViewById(R.id.message_insert).setVisibility(mListener.canInsert() ? View.VISIBLE : View.GONE);
+      mActions.findViewById(R.id.message_replace).setVisibility(mListener.canReplace() ? View.VISIBLE : View.GONE);
     }
   }
 

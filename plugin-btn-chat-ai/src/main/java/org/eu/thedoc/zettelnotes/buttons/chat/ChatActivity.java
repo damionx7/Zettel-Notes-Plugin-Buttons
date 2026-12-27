@@ -66,8 +66,8 @@ public class ChatActivity
     return super.onOptionsItemSelected(item);
   }
 
-  private String getTextSelected() {
-    String string = getIntent().getStringExtra(INTENT_EXTRA_TEXT_SELECTED);
+  private static String getTextSelected(Intent intent) {
+    String string = intent.getStringExtra(INTENT_EXTRA_TEXT_SELECTED);
     if (string != null && !string.isEmpty()) {
       return String.format("\"%s\"", string);
     }
@@ -89,7 +89,7 @@ public class ChatActivity
 
     mEditText = findViewById(R.id.edit_text);
     if (savedInstanceState == null) {
-      mEditText.setText(getTextSelected());
+      mEditText.setText(getTextSelected(getIntent()));
     }
     mEditText.requestFocus();
 
@@ -148,6 +148,24 @@ public class ChatActivity
       mEditText.setText("");
     } catch (IllegalArgumentException e) {
       ToastsHelper.showToast(this, e.getMessage());
+    }
+  }
+
+  @Override
+  protected void onNewIntent(Intent intent) {
+    super.onNewIntent(intent);
+    if (intent.getBooleanExtra(INTENT_EXTRA_BUTTON_MODE, false)) {
+      setIntent(intent);
+      mMessageAdapter.notifyDataSetChanged();
+    }
+    //otherwise text shared from another app: the chat stays tied to the note it was opened from
+
+    String text = getTextSelected(intent);
+    if (!text.isEmpty()) {
+      if (mEditText.length() > 0) {
+        mEditText.append("\n");
+      }
+      mEditText.append(text);
     }
   }
 
@@ -237,7 +255,7 @@ public class ChatActivity
 
   @Override
   public boolean canReplace() {
-    return isButtonMode() && !getTextSelected().isEmpty();
+    return isButtonMode() && !getTextSelected(getIntent()).isEmpty();
   }
 
   @Override
