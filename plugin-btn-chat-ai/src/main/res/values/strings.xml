@@ -8,6 +8,12 @@
     <string name="prefs_default_api_url" translatable="false">https://api.openai.com</string>
     <string name="prefs_api_model_key" translatable="false">prefs_api_model_key</string>
     <string name="prefs_profiles_key" translatable="false">prefs_profiles_key</string>
+    <string name="template_openai" translatable="false">OpenAI</string>
+    <string name="template_claude" translatable="false">Claude</string>
+    <string name="template_gemini" translatable="false">Gemini</string>
+    <string name="template_openrouter" translatable="false">OpenRouter</string>
+    <string name="template_local">Local server (Ollama, LM Studio)</string>
+    <string name="template_other">Other server</string>
     <string name="free_profile_name">Free AI (OVHcloud)</string>
     <string name="prefs_free_model_key" translatable="false">prefs_free_model_key</string>
     <string name="prefs_custom_model_key" translatable="false">prefs_custom_model_key</string>
