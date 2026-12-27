@@ -4,8 +4,6 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
-import com.cjcrafter.openai.chat.ChatMessage;
-import com.cjcrafter.openai.chat.ChatUser;
 import java.util.ArrayList;
 import java.util.List;
 import org.eu.thedoc.zettelnotes.buttons.chat.CustomTextView.Listener;
@@ -18,7 +16,7 @@ public class MessageAdapter
   private static final int REMOTE = 1;
   private static final int INVALID = -1;
 
-  private final List<ChatMessage> mList = new ArrayList<>();
+  private final List<Message> mList = new ArrayList<>();
   private Listener mListener;
 
   public void setListener(Listener listener) {
@@ -27,10 +25,10 @@ public class MessageAdapter
 
   @Override
   public int getItemViewType(int position) {
-    final ChatUser role = mList.get(position).getRole();
-    if (role.equals(ChatUser.ASSISTANT)) {
+    final String role = mList.get(position).getRole();
+    if (role.equals(Message.ROLE_ASSISTANT)) {
       return REMOTE;
-    } else if (role.equals(ChatUser.USER)) {
+    } else if (role.equals(Message.ROLE_USER)) {
       return LOCAL;
     }
     return INVALID;
@@ -41,15 +39,14 @@ public class MessageAdapter
     return 2;
   }
 
-  public int addItem(ChatMessage message) {
+  public int addItem(Message message) {
     mList.add(message);
     notifyDataSetChanged();
     return mList.size() - 1;
   }
 
-  public void updateItem(int pos, ChatMessage chatMessage) {
-    ChatMessage message = getItem(pos);
-    message.setContent(chatMessage.getContent());
+  public void updateItem(int pos, String content) {
+    getItem(pos).setContent(content);
     notifyDataSetChanged();
   }
 
@@ -58,7 +55,7 @@ public class MessageAdapter
     return mList.size();
   }
 
-  public ChatMessage getItem(int position) {
+  public Message getItem(int position) {
     return mList.get(position);
   }
 

@@ -6,7 +6,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.cardview.widget.CardView;
 import androidx.recyclerview.widget.RecyclerView;
-import com.cjcrafter.openai.chat.ChatMessage;
 import io.noties.markwon.Markwon;
 import org.eu.thedoc.zettelnotes.buttons.chat.CustomTextView.Listener;
 
@@ -18,7 +17,7 @@ public class MessageViewHolder
   private final CardView mCardView;
   private final CustomTextView mChatView;
   private final Listener mListener;
-  private ChatMessage mChatMessage;
+  private Message mMessage;
   private Markwon mMarkwon;
 
   public MessageViewHolder(
@@ -33,28 +32,26 @@ public class MessageViewHolder
   }
 
   public void bindTo(
-      @Nullable ChatMessage item) {
+      @Nullable Message item) {
     if (item != null) {
-      mChatMessage = item;
+      mMessage = item;
 
-      if (item.getContent() != null) {
-        mMarkwon.setMarkdown(mChatView, item.getContent());
-      }
+      mMarkwon.setMarkdown(mChatView, item.getContent());
       mChatView.setSelectAllOnFocus(true);
     }
   }
 
   @Override
   public void onMenuItemInsertClick(String text) {
-    if (mListener != null && mChatMessage != null) {
-      mListener.onMenuItemInsertClick(mChatMessage.getContent());
+    if (mListener != null && mMessage != null) {
+      mListener.onMenuItemInsertClick(mMessage.getContent());
     }
   }
 
   @Override
   public void onMenuItemReplaceClick(String text) {
-    if (mListener != null && mChatMessage != null) {
-      mListener.onMenuItemReplaceClick(mChatMessage.getContent());
+    if (mListener != null && mMessage != null) {
+      mListener.onMenuItemReplaceClick(mMessage.getContent());
     }
   }
 
