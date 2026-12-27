@@ -18,6 +18,8 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.google.android.material.textfield.TextInputEditText;
@@ -35,6 +37,9 @@ public class ChatActivity
   public static final String INTENT_EXTRA_TEXT_SELECTED = "intent-extra-text-selected";
   public static final String INTENT_EXTRA_REPLACE_TEXT = "intent-extra-text-replace";
   public static final String INTENT_EXTRA_INSERT_TEXT = "intent-extra-insert-text";
+  public static final String INTENT_EXTRA_NOTE_TEXT = "intent-extra-note-text";
+  public static final String INTENT_EXTRA_NOTE_NAME = "intent-extra-note-name";
+  public static final String INTENT_EXTRA_NOTE_CAPPED = "intent-extra-note-capped";
 
   private ChatViewModel mChatViewModel;
   private MessageAdapter mMessageAdapter;
@@ -44,6 +49,8 @@ public class ChatActivity
   private LinearProgressIndicator mProgressIndicator;
 
   private TextInputEditText mEditText;
+  private Chip mNoteChip;
+  private ChipGroup mNoteChips;
   private ChatSettings mChatSettings;
   private boolean mMaterialYou;
 
@@ -127,27 +134,86 @@ public class ChatActivity
       }
     });
 
+    mNoteChips = findViewById(R.id.note_chips);
+    mNoteChip = findViewById(R.id.note_chip_include);
+    mNoteChip.setOnClickListener(v -> {
+      if (mNoteChip.isChecked()) {
+        //checked once the user agrees
+        mNoteChip.setChecked(false);
+        includeNote(null);
+      } else {
+        mChatViewModel.setNoteIncluded(false);
+      }
+    });
+    showNoteChips();
+
     mSendButton.setOnClickListener(v -> {
       if (mChatViewModel.isStreaming()) {
         mChatViewModel.stop();
       } else {
-        send();
+        String text = mEditText
+            .getText()
+            .toString();
+        if (!text.isBlank() && send(text)) {
+          mEditText.setText("");
+        }
       }
     });
   }
 
-  private void send() {
-    String text = mEditText
-        .getText()
-        .toString();
-    if (text.isBlank()) {
+  private void showNoteChips() {
+    Intent intent = getIntent();
+    boolean hasNote = intent.hasExtra(INTENT_EXTRA_NOTE_TEXT);
+    findViewById(R.id.note_chips_scroll).setVisibility(hasNote ? View.VISIBLE : View.GONE);
+    if (!hasNote) {
       return;
     }
+    mNoteChip.setText(getString(intent.getBooleanExtra(INTENT_EXTRA_NOTE_CAPPED, false) ? R.string.note_include_capped : R.string.note_include,
+        intent.getStringExtra(INTENT_EXTRA_NOTE_NAME), NoteContext.MAX_LENGTH));
+    mNoteChip.setChecked(mChatViewModel.isNoteIncluded());
+  }
+
+  /**
+   * Turns the note on, after asking the first time.
+   */
+  private void includeNote(@Nullable Runnable then) {
+    if (mChatSettings.isNoteSendingAccepted()) {
+      mChatViewModel.setNoteIncluded(true);
+      mNoteChip.setChecked(true);
+      if (then != null) {
+        then.run();
+      }
+      return;
+    }
+
+    String host;
     try {
-      mChatViewModel.send(text);
-      mEditText.setText("");
+      host = mChatSettings.getApiUrl().getHost();
     } catch (IllegalArgumentException e) {
       ToastsHelper.showToast(this, e.getMessage());
+      return;
+    }
+    new MaterialAlertDialogBuilder(this)
+        .setTitle(R.string.note_send_title)
+        .setMessage(getString(R.string.note_send_message, host))
+        .setPositiveButton(R.string.note_send_ok, (d, w) -> {
+          mChatSettings.setNoteSendingAccepted();
+          includeNote(then);
+        })
+        .setNegativeButton(android.R.string.cancel, null)
+        .show();
+  }
+
+  /**
+   * @return false if the settings don't allow sending; the user has been told why
+   */
+  private boolean send(String text) {
+    try {
+      mChatViewModel.send(text, getIntent().getStringExtra(INTENT_EXTRA_NOTE_NAME), getIntent().getStringExtra(INTENT_EXTRA_NOTE_TEXT));
+      return true;
+    } catch (IllegalArgumentException e) {
+      ToastsHelper.showToast(this, e.getMessage());
+      return false;
     }
   }
 
@@ -156,6 +222,9 @@ public class ChatActivity
     super.onNewIntent(intent);
     if (intent.getBooleanExtra(INTENT_EXTRA_BUTTON_MODE, false)) {
       setIntent(intent);
+      //another note may be open now
+      mChatViewModel.setNoteIncluded(false);
+      showNoteChips();
       mMessageAdapter.notifyDataSetChanged();
     }
     //otherwise text shared from another app: the chat stays tied to the note it was opened from

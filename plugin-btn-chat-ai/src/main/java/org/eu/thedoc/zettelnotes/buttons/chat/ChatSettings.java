@@ -87,6 +87,17 @@ public class ChatSettings {
     return mPrefs.getBoolean(key(R.string.prefs_single_message_key), false);
   }
 
+  /**
+   * True once the user has agreed to send a note to the server.
+   */
+  public boolean isNoteSendingAccepted() {
+    return mPrefs.getBoolean(key(R.string.prefs_note_sending_accepted_key), false);
+  }
+
+  public void setNoteSendingAccepted() {
+    mPrefs.edit().putBoolean(key(R.string.prefs_note_sending_accepted_key), true).apply();
+  }
+
   public boolean isMaterialYou() {
     return mPrefs.getBoolean(key(R.string.prefs_material_you_key), true);
   }

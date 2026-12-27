@@ -89,6 +89,11 @@ public class ApiUrl {
     return host.endsWith(".local") || host.endsWith(".lan") || host.endsWith(".home.arpa") || host.endsWith(".internal");
   }
 
+  @NonNull
+  public String getHost() {
+    return mBaseUrl.host();
+  }
+
   public boolean isOpenAi() {
     return mBaseUrl.host().equals(OPENAI_HOST);
   }
