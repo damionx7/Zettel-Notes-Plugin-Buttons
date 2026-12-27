@@ -13,11 +13,11 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.widget.AppCompatImageButton;
 import androidx.appcompat.widget.TooltipCompat;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.google.android.material.textfield.TextInputEditText;
@@ -39,7 +39,7 @@ public class ChatActivity
   private ChatViewModel mChatViewModel;
   private MessageAdapter mMessageAdapter;
 
-  private AppCompatImageButton mSendButton, mPromptButton;
+  private MaterialButton mSendButton, mPromptButton;
 
   private LinearProgressIndicator mProgressIndicator;
 
@@ -116,7 +116,7 @@ public class ChatActivity
       if (mMessageAdapter.setMessages(messages)) {
         messageList.scrollToPosition(messages.size() - 1);
       }
-      toggleUIProgressIndicators(!mChatViewModel.isStreaming());
+      showStreaming(mChatViewModel.isStreaming());
     });
     mChatViewModel.getUnsentText().observe(this, text -> {
       if (text != null) {
@@ -127,7 +127,13 @@ public class ChatActivity
       }
     });
 
-    mSendButton.setOnClickListener(v -> send());
+    mSendButton.setOnClickListener(v -> {
+      if (mChatViewModel.isStreaming()) {
+        mChatViewModel.stop();
+      } else {
+        send();
+      }
+    });
   }
 
   private void send() {
@@ -206,9 +212,10 @@ public class ChatActivity
         .show();
   }
 
-  private void toggleUIProgressIndicators(boolean b) {
-    mProgressIndicator.setVisibility(b ? View.GONE : View.VISIBLE);
-    mSendButton.setEnabled(b);
+  private void showStreaming(boolean streaming) {
+    mProgressIndicator.setVisibility(streaming ? View.VISIBLE : View.GONE);
+    mSendButton.setIconResource(streaming ? R.drawable.ic_stop : R.drawable.ic_send);
+    mSendButton.setContentDescription(getString(streaming ? R.string.chat_stop : R.string.chat_send));
   }
 
   @Override

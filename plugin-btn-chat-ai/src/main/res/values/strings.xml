@@ -31,4 +31,8 @@
     <string name="chat_action_replace">Replace</string>
     <string name="chat_action_copy">Copy</string>
     <string name="chat_copied">Copied</string>
+    <string name="chat_select_prompt">Select prompt</string>
+    <string name="chat_message_hint">Message</string>
+    <string name="chat_send">Send message</string>
+    <string name="chat_stop">Stop reply</string>
 </resources>
