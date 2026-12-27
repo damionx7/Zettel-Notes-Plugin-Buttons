@@ -44,6 +44,8 @@ public class MessageViewHolder
     boolean streaming = message.getState() == State.STREAMING;
     boolean empty = message.getContent().isEmpty();
 
+    //each new part of a reply replaces the text, which would drop the selection and scroll to the start of the message
+    mText.setTextIsSelectable(!streaming);
     mMarkwon.setMarkdown(mText, streaming && empty ? "…" : message.getContent());
     mText.setVisibility(empty && !streaming ? View.GONE : View.VISIBLE);
 
