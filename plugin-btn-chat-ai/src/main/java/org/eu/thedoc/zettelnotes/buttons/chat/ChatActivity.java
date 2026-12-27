@@ -340,6 +340,11 @@ public class ChatActivity
       //changed in the settings
       recreate();
     }
+    if (!mChatSettings.getProfile().isAccepted()) {
+      //another profile or server was picked in the settings: ask again before the note goes there
+      mChatViewModel.setNoteIncluded(false);
+      mNoteChip.setChecked(false);
+    }
   }
 
   private void showPromptSelectDialog() {
