@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 public class ModelList {
@@ -14,12 +15,20 @@ public class ModelList {
   //shown when the server's own list can't be loaded
   public static final List<String> FALLBACK = Collections.unmodifiableList(Arrays.asList(DEFAULT, "gpt-6.1-terra", "gpt-6-luna"));
 
+  //the server picks its newest Qwen model that can take a long note, so this name stays valid when a model is retired:
+  //https://docs.ovhcloud.com/en/guides/public-cloud/ai-machine-learning/ai-endpoints-virtual-models
+  public static final String FREE_DEFAULT = "qwen@latest?context_size>100000";
+  public static final List<String> FREE_FALLBACK = Collections.unmodifiableList(
+      Arrays.asList(FREE_DEFAULT, "Qwen3.8-27B", "gemma-4-26b-a4b", "gpt-oss-120b"));
+
   //models that were built into the plugin and are being shut down, with OpenAI's named replacements
   private static final Map<String, String> REPLACEMENTS = Map.of("gpt-5.1", DEFAULT, "gpt-5-mini", "gpt-6.1-terra", "gpt-4.1", "gpt-6-luna");
 
   //OpenAI lists every kind of model; these can't be used for a text chat
   private static final List<String> NOT_CHAT = Arrays.asList("image", "audio", "realtime", "live", "transcribe", "tts", "instruct", "codex",
       "-pro");
+  private static final List<String> NOT_CHAT_OVH = Arrays.asList("whisper", "solaria", "stable-diffusion", "embedding", "bge-", "tts",
+      "guard", "clef");
 
   /**
    * @return the model to use instead of one that was built into an older version of the plugin
@@ -30,15 +39,23 @@ public class ModelList {
   }
 
   @NonNull
-  public static List<String> usable(@NonNull List<String> models, boolean isOpenAi) {
+  public static List<String> usable(@NonNull List<String> models, @NonNull ApiUrl server) {
     List<String> list = new ArrayList<>();
     for (String model : models) {
-      if (!isOpenAi || isOpenAiChatModel(model)) {
+      if (isChatModel(model, server)) {
         list.add(model);
       }
     }
     list.sort(String.CASE_INSENSITIVE_ORDER);
     return list;
+  }
+
+  private static boolean isChatModel(String model, ApiUrl server) {
+    if (server.isOpenAi()) {
+      return isOpenAiChatModel(model);
+    }
+    String name = model.toLowerCase(Locale.ROOT);
+    return !server.isOvh() || NOT_CHAT_OVH.stream().noneMatch(name::contains);
   }
 
   private static boolean isOpenAiChatModel(String model) {

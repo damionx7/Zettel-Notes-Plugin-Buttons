@@ -16,6 +16,8 @@ import okhttp3.HttpUrl;
 public class ApiUrl {
 
   public static final String DEFAULT = "https://api.openai.com";
+  //OVHcloud AI Endpoints, which needs no key: https://docs.ovhcloud.com/en/guides/public-cloud/ai-machine-learning/ai-endpoints-capabilities
+  public static final String FREE = "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1";
   private static final String OPENAI_HOST = "api.openai.com";
   private static final Pattern VERSION_SEGMENT = Pattern.compile("v\\d+\\w*");
   private static final Pattern IPV4 = Pattern.compile("(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})");
@@ -96,6 +98,10 @@ public class ApiUrl {
 
   public boolean isOpenAi() {
     return mBaseUrl.host().equals(OPENAI_HOST);
+  }
+
+  public boolean isOvh() {
+    return mBaseUrl.host().endsWith(".ai.cloud.ovh.net");
   }
 
   @NonNull
