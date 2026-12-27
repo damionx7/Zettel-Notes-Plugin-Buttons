@@ -60,5 +60,6 @@ class ProfileTest {
     assertEquals(ModelList.DEFAULT, new Profile("OpenAI", "https://api.openai.com").getModel());
     assertEquals(ModelList.FREE_DEFAULT, new Profile(Profile.ID_FREE, "Free AI", ApiUrl.FREE).getModel());
     assertEquals("", new Profile("Home", "http://192.168.1.5:11434").getModel());
+    assertEquals("", new Profile("Other", "").getModel());
   }
 }
