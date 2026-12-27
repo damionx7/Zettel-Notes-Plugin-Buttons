@@ -198,8 +198,12 @@ public class ChatActivity
         String text = mEditText
             .getText()
             .toString();
-        if (!text.isBlank() && send(text)) {
-          mEditText.setText("");
+        if (!text.isBlank()) {
+          askBeforeFreeServer(() -> {
+            if (send(text)) {
+              mEditText.setText("");
+            }
+          });
         }
       }
     });
@@ -229,15 +233,43 @@ public class ChatActivity
   }
 
   /**
+   * Runs the action, after telling the user once where messages go when the free server is used.
+   */
+  private void askBeforeFreeServer(Runnable then) {
+    if (!mChatSettings.isFreeServer() || mChatSettings.isFreeServerAccepted()) {
+      then.run();
+      return;
+    }
+    new MaterialAlertDialogBuilder(this)
+        .setTitle(R.string.free_server_title)
+        .setMessage(R.string.free_server_message)
+        .setPositiveButton(R.string.free_server_ok, (d, w) -> {
+          mChatSettings.setFreeServerAccepted();
+          then.run();
+        })
+        .setNegativeButton(android.R.string.cancel, null)
+        .show();
+  }
+
+  private void turnNoteOn(@Nullable Runnable then) {
+    mChatViewModel.setNoteIncluded(true);
+    mNoteChip.setChecked(true);
+    if (then != null) {
+      then.run();
+    }
+  }
+
+  /**
    * Turns the note on, after asking the first time.
    */
   private void includeNote(@Nullable Runnable then) {
+    if (mChatSettings.isFreeServer()) {
+      //its own notice covers notes too
+      askBeforeFreeServer(() -> turnNoteOn(then));
+      return;
+    }
     if (mChatSettings.isNoteSendingAccepted()) {
-      mChatViewModel.setNoteIncluded(true);
-      mNoteChip.setChecked(true);
-      if (then != null) {
-        then.run();
-      }
+      turnNoteOn(then);
       return;
     }
 
