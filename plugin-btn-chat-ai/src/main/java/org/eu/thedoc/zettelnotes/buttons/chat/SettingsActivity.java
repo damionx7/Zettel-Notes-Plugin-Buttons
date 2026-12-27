@@ -8,6 +8,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceFragmentCompat;
+import com.google.android.material.color.DynamicColors;
 import org.eu.thedoc.zettelnotes.plugins.base.BaseActivity;
 import org.eu.thedoc.zettelnotes.plugins.base.utils.ToastsHelper;
 
@@ -17,6 +18,7 @@ public class SettingsActivity
   @Override
   protected void onCreate(
       @Nullable Bundle savedInstanceState) {
+    new ChatSettings(this).applyTheme(this);
     super.onCreate(savedInstanceState);
     getSupportFragmentManager().beginTransaction().replace(android.R.id.content, SettingsFragment.newInstance()).commit();
   }
@@ -40,6 +42,14 @@ public class SettingsActivity
 
       mModelPreference = findPreference(getString(R.string.prefs_api_model_key));
       mModelPreference.setSummary(mChatSettings.getModel());
+
+      Preference materialYou = findPreference(getString(R.string.prefs_material_you_key));
+      materialYou.setVisible(DynamicColors.isDynamicColorAvailable());
+      materialYou.setOnPreferenceChangeListener((preference, value) -> {
+        //after this listener returns, when the new value is stored
+        getListView().post(() -> requireActivity().recreate());
+        return true;
+      });
 
       findPreference(getString(R.string.prefs_api_url_key)).setOnPreferenceChangeListener((preference, value) -> {
         try {

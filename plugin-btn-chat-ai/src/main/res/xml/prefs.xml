@@ -43,6 +43,12 @@
            android:summary="@string/prefs_single_message_summary"
            app:defaultValue="false" />
 
+        <SwitchPreferenceCompat
+           android:title="@string/prefs_material_you_title"
+           android:key="@string/prefs_material_you_key"
+           android:summary="@string/prefs_material_you_summary"
+           app:defaultValue="true" />
+
        </PreferenceCategory>
 
 </PreferenceScreen>

@@ -1,5 +1,6 @@
 package org.eu.thedoc.zettelnotes.buttons.chat;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
 import androidx.annotation.NonNull;
@@ -84,6 +85,19 @@ public class ChatSettings {
 
   public boolean isSingleMessage() {
     return mPrefs.getBoolean(key(R.string.prefs_single_message_key), false);
+  }
+
+  public boolean isMaterialYou() {
+    return mPrefs.getBoolean(key(R.string.prefs_material_you_key), true);
+  }
+
+  /**
+   * Call before the activity's super.onCreate.
+   */
+  public void applyTheme(@NonNull Activity activity) {
+    if (!isMaterialYou()) {
+      activity.setTheme(R.style.AppThemeStaticColors);
+    }
   }
 
   /**
