@@ -85,7 +85,7 @@ public class ChatSettings {
     String model = mPrefs.getString(key(R.string.prefs_api_model_key), "");
     if (model.equals(LEGACY_MODEL_CUSTOM)) {
       editor.putString(key(R.string.prefs_api_model_key), mPrefs.getString(key(R.string.prefs_custom_model_key), "").trim());
-    } else if (isOpenAi(getSavedUrl())) {
+    } else if (ApiUrl.isOpenAi(getSavedUrl())) {
       editor.putString(key(R.string.prefs_api_model_key), ModelList.replaceRetired(model));
     }
     editor.remove(key(R.string.prefs_custom_model_key));
@@ -98,19 +98,11 @@ public class ChatSettings {
     editor.putBoolean(key(R.string.prefs_migrated_key), true).apply();
   }
 
-  private static boolean isOpenAi(String url) {
-    try {
-      return ApiUrl.parse(url).isOpenAi();
-    } catch (IllegalArgumentException e) {
-      return false;
-    }
-  }
-
   /**
    * OpenAI does not work without a key, so the free server answers instead. Any other address is the user's choice.
    */
   static boolean isFreeServer(boolean hasApiKey, @NonNull String savedUrl) {
-    return !hasApiKey && isOpenAi(savedUrl);
+    return !hasApiKey && ApiUrl.isOpenAi(savedUrl);
   }
 
   public boolean isFreeServer() {
