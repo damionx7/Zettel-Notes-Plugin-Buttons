@@ -16,7 +16,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.TooltipCompat;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.chip.Chip;
@@ -150,8 +149,7 @@ public class ChatActivity
 
     mMessageAdapter = new MessageAdapter(this, this);
 
-    LinearLayoutManager layoutManager = new LinearLayoutManager(this);
-    layoutManager.setStackFromEnd(true);
+    ChatLayoutManager layoutManager = new ChatLayoutManager(this);
     RecyclerView messageList = findViewById(R.id.message_list);
     messageList.setLayoutManager(layoutManager);
     //the default animation flickers while a reply is arriving
