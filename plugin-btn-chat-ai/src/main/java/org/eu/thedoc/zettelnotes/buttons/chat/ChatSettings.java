@@ -185,6 +185,17 @@ public class ChatSettings {
     mPrefs.edit().putBoolean(key(R.string.prefs_note_sending_accepted_key), true).apply();
   }
 
+  /**
+   * True once the user has agreed to send messages to the free server.
+   */
+  public boolean isFreeServerAccepted() {
+    return mPrefs.getBoolean(key(R.string.prefs_free_server_accepted_key), false);
+  }
+
+  public void setFreeServerAccepted() {
+    mPrefs.edit().putBoolean(key(R.string.prefs_free_server_accepted_key), true).apply();
+  }
+
   public boolean isSaveChats() {
     return mPrefs.getBoolean(key(R.string.prefs_save_chats_key), true);
   }
