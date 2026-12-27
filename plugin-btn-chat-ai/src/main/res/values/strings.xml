@@ -27,4 +27,8 @@
     <string name="prefs_material_you_title">Material You colours</string>
     <string name="prefs_material_you_summary">Use colours from your wallpaper</string>
     <string name="chat_reply_empty">The server sent an empty reply</string>
+    <string name="chat_action_insert">Insert</string>
+    <string name="chat_action_replace">Replace</string>
+    <string name="chat_action_copy">Copy</string>
+    <string name="chat_copied">Copied</string>
 </resources>

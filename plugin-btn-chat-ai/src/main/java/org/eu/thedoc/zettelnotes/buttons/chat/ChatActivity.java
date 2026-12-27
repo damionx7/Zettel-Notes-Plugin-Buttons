@@ -1,47 +1,42 @@
 package org.eu.thedoc.zettelnotes.buttons.chat;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
-import android.util.Log;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.FrameLayout;
-import android.widget.ListView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.AppCompatImageButton;
 import androidx.appcompat.widget.TooltipCompat;
+import androidx.lifecycle.ViewModelProvider;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.google.android.material.textfield.TextInputEditText;
-import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.Executor;
-import okhttp3.Call;
-import org.eu.thedoc.zettelnotes.buttons.chat.CustomTextView.Listener;
 import org.eu.thedoc.zettelnotes.plugins.base.BaseActivity;
-import org.eu.thedoc.zettelnotes.plugins.base.utils.AppExecutor;
 import org.eu.thedoc.zettelnotes.plugins.base.utils.ToastsHelper;
 import org.eu.thedoc.zettelnotes.plugins.base.utils.Utils;
 
 public class ChatActivity
     extends BaseActivity
-    implements Listener {
+    implements MessageAdapter.Listener {
 
   public static final String ERROR_STRING = "intent-error";
   public static final String INTENT_EXTRA_BUTTON_MODE = "intent-extra-button-mode";
   public static final String INTENT_EXTRA_TEXT_SELECTED = "intent-extra-text-selected";
   public static final String INTENT_EXTRA_REPLACE_TEXT = "intent-extra-text-replace";
   public static final String INTENT_EXTRA_INSERT_TEXT = "intent-extra-insert-text";
-  //messages the server gets with the next one, without the system prompt
-  private final List<Message> mHistory = new ArrayList<>();
-  private final Executor mNetworkIO = AppExecutor
-      .getInstance()
-      .networkIO();
+
+  private ChatViewModel mChatViewModel;
   private MessageAdapter mMessageAdapter;
 
   private AppCompatImageButton mSendButton, mPromptButton;
@@ -93,7 +88,9 @@ public class ChatActivity
     setContentView(R.layout.activity_main);
 
     mEditText = findViewById(R.id.edit_text);
-    mEditText.setText(getTextSelected());
+    if (savedInstanceState == null) {
+      mEditText.setText(getTextSelected());
+    }
     mEditText.requestFocus();
 
     mProgressIndicator = findViewById(R.id.activity_main_progress_bar);
@@ -104,20 +101,48 @@ public class ChatActivity
 
     mSendButton = findViewById(R.id.send_button);
 
-    mMessageAdapter = new MessageAdapter();
-    mMessageAdapter.setListener(this);
+    mMessageAdapter = new MessageAdapter(this, this);
 
-    ListView listView = findViewById(R.id.list_view);
-    listView.setAdapter(mMessageAdapter);
+    LinearLayoutManager layoutManager = new LinearLayoutManager(this);
+    layoutManager.setStackFromEnd(true);
+    RecyclerView messageList = findViewById(R.id.message_list);
+    messageList.setLayoutManager(layoutManager);
+    //the default animation flickers while a reply is arriving
+    messageList.setItemAnimator(null);
+    messageList.setAdapter(mMessageAdapter);
 
-    mSendButton.setOnClickListener(v -> {
-      String text = mEditText
-          .getText()
-          .toString();
-      if (!text.isEmpty()) {
-        sendMessage(new Message(Message.ROLE_USER, text));
+    mChatViewModel = new ViewModelProvider(this).get(ChatViewModel.class);
+    mChatViewModel.getMessages().observe(this, messages -> {
+      if (mMessageAdapter.setMessages(messages)) {
+        messageList.scrollToPosition(messages.size() - 1);
+      }
+      toggleUIProgressIndicators(!mChatViewModel.isStreaming());
+    });
+    mChatViewModel.getUnsentText().observe(this, text -> {
+      if (text != null) {
+        if (mEditText.length() == 0) {
+          mEditText.setText(text);
+        }
+        mChatViewModel.clearUnsentText();
       }
     });
+
+    mSendButton.setOnClickListener(v -> send());
+  }
+
+  private void send() {
+    String text = mEditText
+        .getText()
+        .toString();
+    if (text.isBlank()) {
+      return;
+    }
+    try {
+      mChatViewModel.send(text);
+      mEditText.setText("");
+    } catch (IllegalArgumentException e) {
+      ToastsHelper.showToast(this, e.getMessage());
+    }
   }
 
   @Override
@@ -181,66 +206,6 @@ public class ChatActivity
         .show();
   }
 
-  private void sendMessage(Message message) {
-    ChatClient client;
-    try {
-      client = mChatSettings.newClient();
-    } catch (IllegalArgumentException e) {
-      ToastsHelper.showToast(this, e.getMessage());
-      return;
-    }
-
-    List<Message> request = new ArrayList<>();
-    request.add(new Message(Message.ROLE_SYSTEM, mChatSettings.getSystemPrompt()));
-    if (!mChatSettings.isSingleMessage()) {
-      request.addAll(mHistory);
-    }
-    request.add(message);
-
-    mEditText.setText("");
-    mMessageAdapter.addItem(message);
-    int pos = mMessageAdapter.addItem(new Message(Message.ROLE_ASSISTANT, ""));
-    toggleUIProgressIndicators(false);
-
-    String model = mChatSettings.getModel();
-    mNetworkIO.execute(() -> {
-      StringBuilder reply = new StringBuilder();
-      try {
-        Call call = client.newChatCall(model, request);
-        boolean finished = client.readChat(call, text -> {
-          reply.append(text);
-          String content = reply.toString();
-          runOnUiThread(() -> mMessageAdapter.updateItem(pos, content));
-        });
-        if (reply.length() == 0) {
-          throw new IOException("The server sent an empty reply");
-        }
-        runOnUiThread(() -> {
-          mHistory.add(message);
-          mHistory.add(new Message(Message.ROLE_ASSISTANT, reply.toString()));
-          if (!finished) {
-            ToastsHelper.showToast(this, getString(R.string.chat_reply_incomplete));
-          }
-        });
-      } catch (Exception e) {
-        Log.e("ERROR", e.toString(), e);
-        String error = e.getMessage() == null ? e.toString() : e.getMessage();
-        String content = reply.length() == 0 ? error : reply + "\n\n" + error;
-        runOnUiThread(() -> onSendFailed(message, pos, content));
-      } finally {
-        runOnUiThread(() -> toggleUIProgressIndicators(true));
-      }
-    });
-  }
-
-  private void onSendFailed(Message message, int pos, String content) {
-    mMessageAdapter.updateItem(pos, content);
-    //the failed message is not part of the history: give its text back to send again
-    if (mEditText.length() == 0) {
-      mEditText.setText(message.getContent());
-    }
-  }
-
   private void toggleUIProgressIndicators(boolean b) {
     mProgressIndicator.setVisibility(b ? View.GONE : View.VISIBLE);
     mSendButton.setEnabled(b);
@@ -259,26 +224,36 @@ public class ChatActivity
   }
 
   @Override
-  public void onMenuItemInsertClick(String text) {
-    ToastsHelper.showToast(this, text);
-    setResult(RESULT_OK, new Intent().putExtra(INTENT_EXTRA_INSERT_TEXT, text));
-    finish();
-  }
-
-  @Override
-  public void onMenuItemReplaceClick(String text) {
-    ToastsHelper.showToast(this, text);
-    setResult(RESULT_OK, new Intent().putExtra(INTENT_EXTRA_REPLACE_TEXT, text));
-    finish();
-  }
-
-  @Override
-  public boolean enableInsertMenuItem() {
+  public boolean canInsert() {
     return isButtonMode();
   }
 
   @Override
-  public boolean enableReplaceMenuItem() {
-    return !getTextSelected().isEmpty();
+  public boolean canReplace() {
+    return isButtonMode() && !getTextSelected().isEmpty();
+  }
+
+  @Override
+  public void onInsertClick(@NonNull String text) {
+    returnText(INTENT_EXTRA_INSERT_TEXT, text);
+  }
+
+  @Override
+  public void onReplaceClick(@NonNull String text) {
+    returnText(INTENT_EXTRA_REPLACE_TEXT, text);
+  }
+
+  private void returnText(String extra, String text) {
+    setResult(RESULT_OK, new Intent().putExtra(extra, text));
+    finish();
+  }
+
+  @Override
+  public void onCopyClick(@NonNull String text) {
+    getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText(getString(R.string.app_name), text));
+    //Android 13 and later show their own confirmation
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+      ToastsHelper.showToast(this, getString(R.string.chat_copied));
+    }
   }
 }
