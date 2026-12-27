@@ -14,9 +14,8 @@ public class ShareActivity
   protected void onCreate(@Nullable Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
     String text = getIntent().getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT).toString();
-    startActivity(new Intent(INTENT_ACTION)
-        .putExtra(ChatActivity.INTENT_EXTRA_TEXT_SELECTED, text)
-        .putExtra(ChatActivity.INTENT_EXTRA_BUTTON_MODE, true));
+    //no button mode: there is no note to insert the reply into
+    startActivity(new Intent(INTENT_ACTION).putExtra(ChatActivity.INTENT_EXTRA_TEXT_SELECTED, text));
     finish();
   }
 }
