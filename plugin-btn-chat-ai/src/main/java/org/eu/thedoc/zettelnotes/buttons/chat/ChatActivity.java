@@ -145,6 +145,10 @@ public class ChatActivity
         mChatViewModel.setNoteIncluded(false);
       }
     });
+    addQuickPrompt(R.string.quick_summarise, R.string.quick_summarise_prompt);
+    addQuickPrompt(R.string.quick_gaps, R.string.quick_gaps_prompt);
+    addQuickPrompt(R.string.quick_tags, R.string.quick_tags_prompt);
+    addQuickPrompt(R.string.quick_links, R.string.quick_links_prompt);
     showNoteChips();
 
     mSendButton.setOnClickListener(v -> {
@@ -159,6 +163,17 @@ public class ChatActivity
         }
       }
     });
+  }
+
+  private void addQuickPrompt(int title, int prompt) {
+    Chip chip = new Chip(this);
+    chip.setText(title);
+    chip.setOnClickListener(v -> {
+      if (!mChatViewModel.isStreaming()) {
+        includeNote(() -> send(getString(prompt)));
+      }
+    });
+    mNoteChips.addView(chip);
   }
 
   private void showNoteChips() {
