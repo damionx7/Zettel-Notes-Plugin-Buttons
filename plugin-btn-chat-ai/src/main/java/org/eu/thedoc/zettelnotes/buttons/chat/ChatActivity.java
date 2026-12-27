@@ -30,7 +30,7 @@ import org.eu.thedoc.zettelnotes.plugins.base.utils.Utils;
 
 public class ChatActivity
     extends BaseActivity
-    implements MessageAdapter.Listener {
+    implements MessageAdapter.Listener, ChatHistoryDialog.Listener {
 
   public static final String ERROR_STRING = "intent-error";
   public static final String INTENT_EXTRA_BUTTON_MODE = "intent-extra-button-mode";
@@ -68,6 +68,16 @@ public class ChatActivity
       Intent intent = new Intent();
       intent.setClass(getApplicationContext(), SettingsActivity.class);
       startActivity(intent);
+      return true;
+    } else if (id == R.id.menu_new_chat) {
+      mChatViewModel.openChat(new Chat());
+      return true;
+    } else if (id == R.id.menu_history) {
+      mChatViewModel.loadChats(chats -> {
+        if (!isFinishing() && !isDestroyed()) {
+          ChatHistoryDialog.show(this, chats, this);
+        }
+      });
       return true;
     }
     return super.onOptionsItemSelected(item);
@@ -120,7 +130,7 @@ public class ChatActivity
 
     mChatViewModel = new ViewModelProvider(this).get(ChatViewModel.class);
     mChatViewModel.getMessages().observe(this, messages -> {
-      if (mMessageAdapter.setMessages(messages)) {
+      if (mMessageAdapter.setMessages(mChatViewModel.getChat().getId(), messages) && !messages.isEmpty()) {
         messageList.scrollToPosition(messages.size() - 1);
       }
       showStreaming(mChatViewModel.isStreaming());
@@ -330,6 +340,24 @@ public class ChatActivity
   public void onBackPressed() {
     super.onBackPressed();
     finish();
+  }
+
+  @Override
+  public void onChatClick(@NonNull Chat chat) {
+    //the open chat may have changed since the list was loaded
+    if (!chat.getId().equals(mChatViewModel.getChat().getId())) {
+      mChatViewModel.openChat(chat);
+    }
+  }
+
+  @Override
+  public void onDeleteChat(@NonNull Chat chat) {
+    mChatViewModel.deleteChat(chat);
+  }
+
+  @Override
+  public void onDeleteAllChats() {
+    mChatViewModel.deleteAllChats();
   }
 
   @Override
