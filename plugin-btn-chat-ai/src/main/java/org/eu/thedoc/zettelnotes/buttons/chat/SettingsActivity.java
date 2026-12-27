@@ -31,6 +31,7 @@ public class SettingsActivity
 
     private ChatSettings mChatSettings;
     private Preference mModelPreference;
+    private EditTextPreference mUrlPreference;
 
     public static SettingsFragment newInstance() {
       return new SettingsFragment();
@@ -44,7 +45,8 @@ public class SettingsActivity
       addPreferencesFromResource(R.xml.prefs);
 
       mModelPreference = findPreference(getString(R.string.prefs_api_model_key));
-      mModelPreference.setSummary(mChatSettings.getModel());
+      mUrlPreference = findPreference(getString(R.string.prefs_api_url_key));
+      showServer();
 
       //not persistent: ChatSettings stores it encrypted
       EditTextPreference apiKey = findPreference(getString(R.string.prefs_api_key));
@@ -52,6 +54,7 @@ public class SettingsActivity
       apiKey.setOnPreferenceChangeListener((preference, value) -> {
         try {
           mChatSettings.setApiKey((String) value);
+          showServer();
           return true;
         } catch (IOException | GeneralSecurityException e) {
           Log.w("SETTINGS", e);
@@ -68,15 +71,29 @@ public class SettingsActivity
         return true;
       });
 
-      findPreference(getString(R.string.prefs_api_url_key)).setOnPreferenceChangeListener((preference, value) -> {
+      mUrlPreference.setOnPreferenceChangeListener((preference, value) -> {
         try {
           ApiUrl.parse((String) value);
+          //after this listener returns, when the new value is stored
+          getListView().post(this::showServer);
           return true;
         } catch (IllegalArgumentException e) {
           ToastsHelper.showToast(requireContext(), e.getMessage());
           return false;
         }
       });
+    }
+
+    /**
+     * The key and the address decide together which server and model are used.
+     */
+    private void showServer() {
+      boolean free = mChatSettings.isFreeServer();
+      String url = mUrlPreference.getText();
+      mUrlPreference.setSummary(free ? getString(R.string.free_server_summary) : url == null || url.isBlank() ? ApiUrl.DEFAULT : url);
+
+      String model = mChatSettings.getModel();
+      mModelPreference.setSummary(model.equals(ModelList.FREE_DEFAULT) ? getString(R.string.free_model_summary) : model);
     }
 
     @Override
@@ -92,7 +109,7 @@ public class SettingsActivity
         }
         return true;
       } else if (getString(R.string.prefs_api_model_key).equals(key)) {
-        ModelDialog.show(requireContext(), mChatSettings, () -> mModelPreference.setSummary(mChatSettings.getModel()));
+        ModelDialog.show(requireContext(), mChatSettings, this::showServer);
         return true;
       }
       return super.onPreferenceTreeClick(preference);

@@ -22,7 +22,6 @@
        android:defaultValue="@string/prefs_default_api_url"
        android:key="@string/prefs_api_url_key"
        android:selectAllOnFocus="true"
-       app:useSimpleSummaryProvider="true"
        android:title="API Url" />
 
     <Preference
