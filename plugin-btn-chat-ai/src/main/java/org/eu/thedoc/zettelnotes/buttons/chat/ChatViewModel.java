@@ -26,8 +26,9 @@ public class ChatViewModel
 
   private final AppExecutor mAppExecutor = AppExecutor.getInstance();
   private final ChatSettings mChatSettings;
-  private final List<Message> mMessages = new ArrayList<>();
-  private final MutableLiveData<List<Message>> mMessagesLiveData = new MutableLiveData<>(Collections.unmodifiableList(mMessages));
+  private final ChatStore mChatStore;
+  private final MutableLiveData<List<Message>> mMessagesLiveData = new MutableLiveData<>(Collections.emptyList());
+  private Chat mChat = new Chat();
   private final MutableLiveData<String> mUnsentText = new MutableLiveData<>();
   //the request being answered, if any
   private Call mCall;
@@ -37,6 +38,16 @@ public class ChatViewModel
   public ChatViewModel(@NonNull Application application) {
     super(application);
     mChatSettings = new ChatSettings(application);
+    mChatStore = new ChatStore(application);
+    if (mChatSettings.isSaveChats()) {
+      mChatStore.loadLatest(chat -> {
+        //unless the user was faster
+        if (chat != null && mChat.getMessages().isEmpty()) {
+          mChat = chat;
+          notifyChanged();
+        }
+      });
+    }
   }
 
   /**
@@ -58,7 +69,7 @@ public class ChatViewModel
   }
 
   /**
-   * The same list each time, sent again after every change.
+   * Sent again after every change.
    */
   @NonNull
   public LiveData<List<Message>> getMessages() {
@@ -81,6 +92,20 @@ public class ChatViewModel
     return mCall != null;
   }
 
+  @NonNull
+  public Chat getChat() {
+    return mChat;
+  }
+
+  /**
+   * Starts an empty chat, or goes on with a saved one.
+   */
+  public void openChat(@NonNull Chat chat) {
+    endReplyNow();
+    mChat = chat;
+    notifyChanged();
+  }
+
   public boolean isNoteIncluded() {
     return mIncludeNote;
   }
@@ -99,7 +124,7 @@ public class ChatViewModel
       return;
     }
     ChatClient client = mChatSettings.newClient();
-    List<Message> history = mChatSettings.isSingleMessage() ? Collections.emptyList() : mMessages;
+    List<Message> history = mChatSettings.isSingleMessage() ? Collections.emptyList() : mChat.getMessages();
     String systemPrompt = mChatSettings.getSystemPrompt();
     if (mIncludeNote && noteText != null) {
       systemPrompt = NoteContext.addTo(systemPrompt, noteName == null ? "" : noteName, noteText);
@@ -107,9 +132,13 @@ public class ChatViewModel
     Call call = client.newChatCall(mChatSettings.getModel(), buildRequest(systemPrompt, history, text));
 
     Message reply = new Message(Message.ROLE_ASSISTANT, "", State.STREAMING);
-    mMessages.add(new Message(Message.ROLE_USER, text));
-    mMessages.add(reply);
+    mChat.getMessages().add(new Message(Message.ROLE_USER, text));
+    mChat.getMessages().add(reply);
+    if (noteName != null && !noteName.isBlank()) {
+      mChat.setNoteName(noteName);
+    }
     mCall = call;
+    save();
     notifyChanged();
 
     mAppExecutor.networkIO().execute(() -> receive(client, call, reply));
@@ -118,6 +147,43 @@ public class ChatViewModel
   public void stop() {
     if (mCall != null) {
       mCall.cancel();
+    }
+  }
+
+  /**
+   * Stops without waiting for the request to end, keeping what has arrived in the chat.
+   */
+  private void endReplyNow() {
+    if (mCall == null) {
+      return;
+    }
+    mCall.cancel();
+    mCall = null;
+
+    List<Message> messages = mChat.getMessages();
+    Message reply = messages.get(messages.size() - 1);
+    if (reply.getContent().isEmpty()) {
+      removeLastPair();
+    } else {
+      reply.finish(State.DONE, reply.getContent(), null);
+    }
+    save();
+  }
+
+  private void removeLastPair() {
+    List<Message> messages = mChat.getMessages();
+    messages.remove(messages.size() - 1);
+    messages.remove(messages.size() - 1);
+  }
+
+  private void save() {
+    if (!mChatSettings.isSaveChats()) {
+      return;
+    }
+    if (mChat.getMessages().isEmpty()) {
+      mChatStore.delete(mChat.getId());
+    } else {
+      mChatStore.save(mChat);
     }
   }
 
@@ -156,31 +222,35 @@ public class ChatViewModel
     }
     State finalState = state;
     String finalNotice = notice;
-    mAppExecutor.mainThread().execute(() -> onReplyEnded(reply, finalState, content.toString(), finalNotice));
+    mAppExecutor.mainThread().execute(() -> onReplyEnded(call, reply, finalState, content.toString(), finalNotice));
   }
 
-  private void onReplyEnded(Message reply, State state, String content, @Nullable String notice) {
+  private void onReplyEnded(Call call, Message reply, State state, String content, @Nullable String notice) {
+    if (mCall != call) {
+      //another chat was opened meanwhile
+      return;
+    }
     mCall = null;
     reply.finish(state, content, notice);
 
-    int index = mMessages.indexOf(reply);
+    List<Message> messages = mChat.getMessages();
     boolean stoppedEmpty = state == State.DONE && content.isEmpty();
     if (stoppedEmpty || state == State.FAILED) {
-      mUnsentText.setValue(mMessages.get(index - 1).getContent());
+      mUnsentText.setValue(messages.get(messages.size() - 2).getContent());
     }
     if (stoppedEmpty) {
-      mMessages.remove(index);
-      mMessages.remove(index - 1);
+      removeLastPair();
     }
+    save();
     notifyChanged();
   }
 
   private void notifyChanged() {
-    mMessagesLiveData.setValue(mMessagesLiveData.getValue());
+    mMessagesLiveData.setValue(Collections.unmodifiableList(mChat.getMessages()));
   }
 
   @Override
   protected void onCleared() {
-    stop();
+    endReplyNow();
   }
 }
