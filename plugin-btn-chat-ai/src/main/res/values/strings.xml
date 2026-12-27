@@ -49,4 +49,5 @@
     <string name="quick_tags_prompt">Suggest a few short tags for this note, written as #tag.</string>
     <string name="quick_links">Suggest links</string>
     <string name="quick_links_prompt">Which topics in this note deserve a note of their own to link to? Write each as a [[wiki link]] with a short reason.</string>
+    <string name="api_key_not_saved">Couldn\'t save the API key on this device</string>
 </resources>
