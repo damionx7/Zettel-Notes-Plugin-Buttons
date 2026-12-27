@@ -8,7 +8,9 @@
        android:icon="@mipmap/ic_launcher"
        android:roundIcon="@mipmap/ic_launcher_round"
        android:supportsRtl="true"
-       android:theme="@style/AppTheme">
+       android:theme="@style/AppTheme"
+       android:usesCleartextTraffic="true">
+        <!-- plain http is only for servers on the user's own network: ApiUrl refuses it for any other address -->
 
         <activity
            android:name="org.eu.thedoc.zettelnotes.buttons.chat.ChatActivity"
