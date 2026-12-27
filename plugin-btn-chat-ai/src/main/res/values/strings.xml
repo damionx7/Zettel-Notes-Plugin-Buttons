@@ -60,4 +60,9 @@
     <string name="history_delete_all">Delete all</string>
     <string name="history_delete_all_title">Delete all chats?</string>
     <string name="history_delete_all_message">This can\'t be undone.</string>
+    <string name="menu_save_as_note">Save chat as note</string>
+    <string name="chat_empty">This chat is empty</string>
+    <string name="chat_too_long">This chat is too long to share at once. Copy the parts you need instead.</string>
+    <string name="chat_label_user">You</string>
+    <string name="chat_label_assistant">AI</string>
 </resources>
