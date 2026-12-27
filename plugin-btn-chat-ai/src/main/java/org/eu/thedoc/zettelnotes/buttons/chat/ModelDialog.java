@@ -22,18 +22,20 @@ public class ModelDialog
 
   private final Context mContext;
   private final ChatSettings mChatSettings;
+  private final Profile mProfile;
   private final ModelLoader mModelLoader = new ModelLoader();
   private final ArrayAdapter<String> mAdapter;
   private final TextView mStatus;
 
-  private ModelDialog(Context context, ChatSettings chatSettings, Runnable onModelSaved) {
+  private ModelDialog(Context context, ChatSettings chatSettings, Profile profile, Runnable onModelSaved) {
     mContext = context;
     mChatSettings = chatSettings;
+    mProfile = profile;
 
     View view = LayoutInflater.from(context).inflate(R.layout.dialog_model, null);
     mStatus = view.findViewById(R.id.dialog_model_status);
     EditText name = view.findViewById(R.id.dialog_model_name);
-    name.setText(chatSettings.getModel());
+    name.setText(profile.getModel());
 
     mAdapter = new ArrayAdapter<>(context, android.R.layout.simple_list_item_1, new ArrayList<>());
     ListView listView = view.findViewById(R.id.dialog_model_list);
@@ -44,7 +46,8 @@ public class ModelDialog
         .setTitle(R.string.prefs_model_title)
         .setView(view)
         .setPositiveButton(android.R.string.ok, (d, w) -> {
-          chatSettings.setModel(name.getText().toString());
+          profile.setModel(name.getText().toString());
+          chatSettings.getProfileStore().save(profile);
           onModelSaved.run();
         })
         .setNegativeButton(android.R.string.cancel, null)
@@ -55,14 +58,15 @@ public class ModelDialog
     load();
   }
 
-  public static void show(@NonNull Context context, @NonNull ChatSettings chatSettings, @NonNull Runnable onModelSaved) {
-    new ModelDialog(context, chatSettings, onModelSaved);
+  public static void show(@NonNull Context context, @NonNull ChatSettings chatSettings, @NonNull Profile profile,
+      @NonNull Runnable onModelSaved) {
+    new ModelDialog(context, chatSettings, profile, onModelSaved);
   }
 
   private void load() {
     mStatus.setText(R.string.model_dialog_loading);
     try {
-      mModelLoader.load(mChatSettings.newClient(), this);
+      mModelLoader.load(mChatSettings.newClient(mProfile), this);
     } catch (IllegalArgumentException e) {
       onModelsFailed(e.getMessage());
     }
@@ -81,7 +85,8 @@ public class ModelDialog
 
   @Override
   public void onModelsFailed(@NonNull String error) {
-    mStatus.setText(mContext.getString(R.string.model_dialog_failed, error));
-    setModels(mChatSettings.getFallbackModels());
+    List<String> fallback = ModelList.getFallback(mProfile);
+    mStatus.setText(mContext.getString(fallback.isEmpty() ? R.string.model_dialog_failed_empty : R.string.model_dialog_failed, error));
+    setModels(fallback);
   }
 }

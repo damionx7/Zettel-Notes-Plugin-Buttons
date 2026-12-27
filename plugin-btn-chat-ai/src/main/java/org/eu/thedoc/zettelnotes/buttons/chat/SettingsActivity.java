@@ -1,19 +1,13 @@
 package org.eu.thedoc.zettelnotes.buttons.chat;
 
-import android.content.Intent;
-import android.net.Uri;
 import android.os.Bundle;
-import android.util.Log;
-import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.preference.EditTextPreference;
 import androidx.preference.Preference;
+import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceFragmentCompat;
 import com.google.android.material.color.DynamicColors;
-import java.io.IOException;
-import java.security.GeneralSecurityException;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import org.eu.thedoc.zettelnotes.plugins.base.BaseActivity;
-import org.eu.thedoc.zettelnotes.plugins.base.utils.ToastsHelper;
 
 public class SettingsActivity
     extends BaseActivity {
@@ -23,15 +17,16 @@ public class SettingsActivity
       @Nullable Bundle savedInstanceState) {
     new ChatSettings(this).applyTheme(this);
     super.onCreate(savedInstanceState);
-    getSupportFragmentManager().beginTransaction().replace(android.R.id.content, SettingsFragment.newInstance()).commit();
+    if (savedInstanceState == null) {
+      getSupportFragmentManager().beginTransaction().replace(android.R.id.content, SettingsFragment.newInstance()).commit();
+    }
   }
 
   public static class SettingsFragment
       extends PreferenceFragmentCompat {
 
     private ChatSettings mChatSettings;
-    private Preference mModelPreference;
-    private EditTextPreference mUrlPreference;
+    private PreferenceCategory mProfiles;
 
     public static SettingsFragment newInstance() {
       return new SettingsFragment();
@@ -44,24 +39,7 @@ public class SettingsActivity
       getPreferenceManager().setSharedPreferencesName(ChatSettings.PREFS);
       addPreferencesFromResource(R.xml.prefs);
 
-      mModelPreference = findPreference(getString(R.string.prefs_api_model_key));
-      mUrlPreference = findPreference(getString(R.string.prefs_api_url_key));
-      showServer();
-
-      //not persistent: ChatSettings stores it encrypted
-      EditTextPreference apiKey = findPreference(getString(R.string.prefs_api_key));
-      apiKey.setText(mChatSettings.getApiKey());
-      apiKey.setOnPreferenceChangeListener((preference, value) -> {
-        try {
-          mChatSettings.setApiKey((String) value);
-          showServer();
-          return true;
-        } catch (IOException | GeneralSecurityException e) {
-          Log.w("SETTINGS", e);
-          ToastsHelper.showToast(requireContext(), getString(R.string.api_key_not_saved));
-          return false;
-        }
-      });
+      mProfiles = findPreference(getString(R.string.prefs_category_profiles_key));
 
       Preference materialYou = findPreference(getString(R.string.prefs_material_you_key));
       materialYou.setVisible(DynamicColors.isDynamicColorAvailable());
@@ -70,49 +48,65 @@ public class SettingsActivity
         getListView().post(() -> requireActivity().recreate());
         return true;
       });
-
-      mUrlPreference.setOnPreferenceChangeListener((preference, value) -> {
-        try {
-          ApiUrl.parse((String) value);
-          //after this listener returns, when the new value is stored
-          getListView().post(this::showServer);
-          return true;
-        } catch (IllegalArgumentException e) {
-          ToastsHelper.showToast(requireContext(), e.getMessage());
-          return false;
-        }
-      });
-    }
-
-    /**
-     * The key and the address decide together which server and model are used.
-     */
-    private void showServer() {
-      boolean free = mChatSettings.isFreeServer();
-      String url = mUrlPreference.getText();
-      mUrlPreference.setSummary(free ? getString(R.string.free_server_summary) : url == null || url.isBlank() ? ApiUrl.DEFAULT : url);
-
-      String model = mChatSettings.getModel();
-      mModelPreference.setSummary(model.equals(ModelList.FREE_DEFAULT) ? getString(R.string.free_model_summary) : model);
     }
 
     @Override
-    public boolean onPreferenceTreeClick(
-        @NonNull Preference preference) {
-      String key = preference.getKey();
-      if (getString(R.string.prefs_register_key).equals(key)) {
-        try {
-          Uri uri = Uri.parse("https://platform.openai.com/account/api-keys");
-          startActivity(new Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        } catch (Exception e) {
-          Log.e("SETTINGS", e.toString());
-        }
-        return true;
-      } else if (getString(R.string.prefs_api_model_key).equals(key)) {
-        ModelDialog.show(requireContext(), mChatSettings, this::showServer);
-        return true;
+    public void onResume() {
+      super.onResume();
+      //also after a profile was edited
+      showProfiles();
+    }
+
+    private void showProfiles() {
+      ProfileStore store = mChatSettings.getProfileStore();
+      String selectedId = store.getSelected().getId();
+      mProfiles.removeAll();
+      for (Profile profile : store.getProfiles()) {
+        Preference row = new ProfilePreference(requireContext(), profile, profile.getId().equals(selectedId), () -> edit(profile));
+        row.setOnPreferenceClickListener(preference -> {
+          store.select(profile);
+          showProfiles();
+          return true;
+        });
+        mProfiles.addPreference(row);
       }
-      return super.onPreferenceTreeClick(preference);
+
+      Preference add = new Preference(requireContext());
+      add.setPersistent(false);
+      add.setTitle(R.string.profile_add);
+      add.setIcon(R.drawable.ic_add);
+      add.setOnPreferenceClickListener(preference -> {
+        showTemplates();
+        return true;
+      });
+      mProfiles.addPreference(add);
+    }
+
+    private void edit(Profile profile) {
+      getParentFragmentManager()
+          .beginTransaction()
+          .replace(android.R.id.content, ProfileFragment.newInstance(profile))
+          .addToBackStack(null)
+          .commit();
+    }
+
+    private void showTemplates() {
+      ProfileTemplate[] templates = ProfileTemplate.values();
+      String[] names = new String[templates.length];
+      for (int i = 0; i < templates.length; i++) {
+        names[i] = getString(templates[i].getName());
+      }
+      new MaterialAlertDialogBuilder(requireContext())
+          .setTitle(R.string.profile_add)
+          .setItems(names, (d, which) -> {
+            Profile profile = new Profile(names[which], templates[which].getUrl());
+            ProfileStore store = mChatSettings.getProfileStore();
+            store.save(profile);
+            store.select(profile);
+            edit(profile);
+          })
+          .setNegativeButton(android.R.string.cancel, null)
+          .show();
     }
   }
 }
