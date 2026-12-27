@@ -26,4 +26,5 @@
     <string name="prefs_material_you_key" translatable="false">prefs_material_you_key</string>
     <string name="prefs_material_you_title">Material You colours</string>
     <string name="prefs_material_you_summary">Use colours from your wallpaper</string>
+    <string name="chat_reply_empty">The server sent an empty reply</string>
 </resources>
