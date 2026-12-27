@@ -159,6 +159,7 @@ public class ChatActivity
 
     mChatViewModel = new ViewModelProvider(this).get(ChatViewModel.class);
     mChatViewModel.getMessages().observe(this, messages -> {
+      layoutManager.prepareForGrowth(messageList);
       if (mMessageAdapter.setMessages(mChatViewModel.getChat().getId(), messages) && !messages.isEmpty()) {
         messageList.scrollToPosition(messages.size() - 1);
       }
