@@ -1,126 +1,88 @@
 package org.eu.thedoc.zettelnotes.buttons.chat;
 
+import android.content.Context;
 import android.view.LayoutInflater;
-import android.view.View;
 import android.view.ViewGroup;
-import android.widget.BaseAdapter;
-import com.cjcrafter.openai.chat.ChatMessage;
-import com.cjcrafter.openai.chat.ChatUser;
-import java.util.ArrayList;
+import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.RecyclerView;
+import io.noties.markwon.Markwon;
+import java.util.Collections;
 import java.util.List;
-import org.eu.thedoc.zettelnotes.buttons.chat.CustomTextView.Listener;
 
 public class MessageAdapter
-    extends BaseAdapter
-    implements Listener {
+    extends RecyclerView.Adapter<MessageViewHolder> {
 
-  private static final int LOCAL = 0;
-  private static final int REMOTE = 1;
-  private static final int INVALID = -1;
+  private final Markwon mMarkwon;
+  private final Listener mListener;
+  private List<Message> mMessages = Collections.emptyList();
+  //size of the list at the last change, since the list itself is updated in place
+  private int mCount;
+  private String mChatId;
 
-  private final List<ChatMessage> mList = new ArrayList<>();
-  private Listener mListener;
-
-  public void setListener(Listener listener) {
+  public MessageAdapter(@NonNull Context context, @NonNull Listener listener) {
+    mMarkwon = Markwon.create(context);
     mListener = listener;
+  }
+
+  /**
+   * @return true if messages were added, or another chat was opened
+   */
+  public boolean setMessages(@NonNull String chatId, @NonNull List<Message> messages) {
+    int previous = mCount;
+    boolean sameChat = chatId.equals(mChatId);
+    mChatId = chatId;
+    mMessages = messages;
+    mCount = messages.size();
+
+    if (!sameChat) {
+      notifyDataSetChanged();
+    } else if (mCount > previous) {
+      notifyItemRangeInserted(previous, mCount - previous);
+    } else if (mCount == previous && mCount > 0) {
+      //only the last reply changes
+      notifyItemChanged(mCount - 1);
+    } else {
+      notifyDataSetChanged();
+    }
+    return !sameChat || mCount > previous;
+  }
+
+  @Override
+  public int getItemCount() {
+    return mCount;
   }
 
   @Override
   public int getItemViewType(int position) {
-    final ChatUser role = mList.get(position).getRole();
-    if (role.equals(ChatUser.ASSISTANT)) {
-      return REMOTE;
-    } else if (role.equals(ChatUser.USER)) {
-      return LOCAL;
-    }
-    return INVALID;
+    return mMessages.get(position).getRole().equals(Message.ROLE_USER) ? R.layout.item_message_user : R.layout.item_message_assistant;
+  }
+
+  @NonNull
+  @Override
+  public MessageViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+    return new MessageViewHolder(LayoutInflater.from(parent.getContext()).inflate(viewType, parent, false), mMarkwon, mListener);
   }
 
   @Override
-  public int getViewTypeCount() {
-    return 2;
-  }
-
-  public int addItem(ChatMessage message) {
-    mList.add(message);
-    notifyDataSetChanged();
-    return mList.size() - 1;
-  }
-
-  public void updateItem(int pos, ChatMessage chatMessage) {
-    ChatMessage message = getItem(pos);
-    message.setContent(chatMessage.getContent());
-    notifyDataSetChanged();
+  public void onBindViewHolder(@NonNull MessageViewHolder holder, int position) {
+    holder.bindTo(mMessages.get(position));
   }
 
   @Override
-  public int getCount() {
-    return mList.size();
+  public void onViewAttachedToWindow(@NonNull MessageViewHolder holder) {
+    holder.restoreTextSelection();
   }
 
-  public ChatMessage getItem(int position) {
-    return mList.get(position);
-  }
+  public interface Listener {
 
-  @Override
-  public long getItemId(int position) {
-    return position;
-  }
+    boolean canInsert();
 
-  @Override
-  public View getView(int position, View convertView, ViewGroup parent) {
-    MessageViewHolder holder = null;
-    if (convertView == null) {
-      int type = getItemViewType(position);
-      switch (type) {
-        case LOCAL -> {
-          convertView = LayoutInflater.from(parent.getContext()).inflate(R.layout.list_item_local, null);
-          holder = new MessageViewHolder(convertView, this);
-        }
-        case REMOTE -> {
-          convertView = LayoutInflater.from(parent.getContext()).inflate(R.layout.list_item_remote, null);
-          holder = new MessageViewHolder(convertView, this);
-        }
-      }
-      if (convertView != null) {
-        convertView.setTag(holder);
-      }
-    } else {
-      holder = (MessageViewHolder) convertView.getTag();
-    }
-    if (holder != null) {
-      holder.bindTo(getItem(position));
-    }
-    return convertView;
-  }
+    boolean canReplace();
 
-  @Override
-  public void onMenuItemInsertClick(String text) {
-    if (mListener != null) {
-      mListener.onMenuItemInsertClick(text);
-    }
-  }
+    void onInsertClick(@NonNull String text);
 
-  @Override
-  public void onMenuItemReplaceClick(String text) {
-    if (mListener != null) {
-      mListener.onMenuItemReplaceClick(text);
-    }
-  }
+    void onReplaceClick(@NonNull String text);
 
-  @Override
-  public boolean enableInsertMenuItem() {
-    if (mListener != null) {
-      return mListener.enableInsertMenuItem();
-    }
-    return false;
-  }
-
-  @Override
-  public boolean enableReplaceMenuItem() {
-    if (mListener != null) {
-      return mListener.enableReplaceMenuItem();
-    }
-    return false;
+    void onCopyClick(@NonNull String text);
   }
 }

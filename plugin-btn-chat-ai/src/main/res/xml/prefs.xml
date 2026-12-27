@@ -5,7 +5,8 @@
     <EditTextPreference
        android:defaultValue=""
        android:key="@string/prefs_api_key"
-       android:summary="Enter your Open AI Api key"
+       android:persistent="false"
+       android:summary="@string/prefs_api_key_summary"
        android:selectAllOnFocus="true"
        android:singleLine="false"
        android:title="API Key" />
@@ -24,22 +25,9 @@
        app:useSimpleSummaryProvider="true"
        android:title="API Url" />
 
-    <ListPreference
-       android:dependency="@string/prefs_api_key"
-       android:defaultValue="@string/model_gpt_5_1"
-       android:title="API Model"
-       android:summary="Select the API model"
+    <Preference
        android:key="@string/prefs_api_model_key"
-       android:entries="@array/model_entries"
-       android:entryValues="@array/model_values" />
-
-    <EditTextPreference
-       android:defaultValue=""
-       android:key="@string/prefs_custom_model_key"
-       android:summary="Name of the Custom Model"
-       android:selectAllOnFocus="true"
-       app:useSimpleSummaryProvider="true"
-       android:title="Custom Model" />
+       android:title="@string/prefs_model_title" />
 
     <PreferenceCategory
        android:title="Misc"
@@ -55,6 +43,18 @@
            android:key="@string/prefs_single_message_key"
            android:summary="@string/prefs_single_message_summary"
            app:defaultValue="false" />
+
+        <SwitchPreferenceCompat
+           android:title="@string/prefs_save_chats_title"
+           android:key="@string/prefs_save_chats_key"
+           android:summary="@string/prefs_save_chats_summary"
+           app:defaultValue="true" />
+
+        <SwitchPreferenceCompat
+           android:title="@string/prefs_material_you_title"
+           android:key="@string/prefs_material_you_key"
+           android:summary="@string/prefs_material_you_summary"
+           app:defaultValue="true" />
 
        </PreferenceCategory>
 

@@ -2,8 +2,23 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
    xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
+       android:title="@string/menu_new_chat"
+       app:showAsAction="ifRoom"
+       android:icon="@drawable/ic_add"
+       android:id="@+id/menu_new_chat" />
+    <item
+       android:title="@string/history_title"
+       app:showAsAction="ifRoom"
+       android:icon="@drawable/ic_history"
+       android:id="@+id/menu_history" />
+    <item
        android:title="Settings"
        app:showAsAction="ifRoom"
        android:icon="@drawable/ic_settings"
        android:id="@+id/menu_settings" />
+
+    <item
+       android:title="@string/menu_save_as_note"
+       app:showAsAction="never"
+       android:id="@+id/menu_save_as_note" />
 </menu>

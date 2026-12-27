@@ -18,7 +18,6 @@ kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 anki-android = { module = "com.github.ankidroid:Anki-Android", version = "api-v1.1.0" }
 button-api = { module = "com.github.damionx7:Zettel-Notes-Plugin-Api", version = "30" }
 cardviewx = { module = "androidx.cardview:cardview", version = "1.0.0" }
-chat-gpt-api = { module = "com.cjcrafter:openai", version = "2.1.1" }
 commons-text = { group = "org.apache.commons", name = "commons-text", version = "1.15.0" }
 constraintx = { module = "androidx.constraintlayout:constraintlayout", version = "2.2.2" }
 desugar = { module = "com.android.tools:desugar_jdk_libs_nio", version = "2.1.5" }

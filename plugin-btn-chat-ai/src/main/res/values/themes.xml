@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Used when Material You colours are switched off. AppTheme (basemodule) takes its colours from the wallpaper on Android 12+ -->
+    <style name="AppThemeStaticColors" parent="Theme.Material3.DayNight" />
+</resources>

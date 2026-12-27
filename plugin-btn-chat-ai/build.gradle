@@ -9,10 +9,8 @@ Properties properties = new Properties()
 properties.load(project.rootProject.file("local.properties").newDataInputStream())
 
 dependencies {
-    implementation libs.chat.gpt.api
     implementation libs.okhttp
     implementation libs.cardviewx
-    implementation libs.okhttp.logging
     implementation libs.gson
 
     implementation(libs.bundles.markwon) {

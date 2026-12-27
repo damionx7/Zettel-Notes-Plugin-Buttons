@@ -14,4 +14,55 @@
     <string name="prefs_single_message_title">Single Message</string>
     <string name="prefs_single_message_summary">Only send single message. Don\'t send previous messages to server.</string>
     <string name="prefs_temperature_title">Temperature</string>
+    <string name="prefs_migrated_key" translatable="false">prefs_migrated_key</string>
+    <string name="prefs_api_key_summary">Your key for the server below. Leave empty if it doesn\'t need one.</string>
+    <string name="prefs_model_title">Model</string>
+    <string name="model_dialog_hint">Model name</string>
+    <string name="model_dialog_refresh">Refresh</string>
+    <string name="model_dialog_loading">Loading models from the server…</string>
+    <string name="model_dialog_loaded">Pick a model or type its name.</string>
+    <string name="model_dialog_failed">Couldn\'t load the list (%1$s). Pick one of these or type a name.</string>
+    <string name="chat_reply_incomplete">The reply stopped early and may be incomplete</string>
+    <string name="prefs_material_you_key" translatable="false">prefs_material_you_key</string>
+    <string name="prefs_material_you_title">Material You colours</string>
+    <string name="prefs_material_you_summary">Use colours from your wallpaper</string>
+    <string name="chat_reply_empty">The server sent an empty reply</string>
+    <string name="chat_action_insert">Insert</string>
+    <string name="chat_action_replace">Replace</string>
+    <string name="chat_action_copy">Copy</string>
+    <string name="chat_copied">Copied</string>
+    <string name="chat_select_prompt">Select prompt</string>
+    <string name="chat_message_hint">Message</string>
+    <string name="chat_send">Send message</string>
+    <string name="chat_stop">Stop reply</string>
+    <string name="prefs_note_sending_accepted_key" translatable="false">prefs_note_sending_accepted_key</string>
+    <string name="note_include">Include this note: %1$s</string>
+    <string name="note_include_capped">Include first %2$,d characters: %1$s</string>
+    <string name="note_send_title">Send this note?</string>
+    <string name="note_send_message">While \u201cInclude this note\u201d is on, the note\u2019s text is sent to %1$s with each message.</string>
+    <string name="note_send_ok">Include note</string>
+    <string name="quick_summarise">Summarise</string>
+    <string name="quick_summarise_prompt">Summarise this note.</string>
+    <string name="quick_gaps">Find gaps</string>
+    <string name="quick_gaps_prompt">What is missing, unclear or unsupported in this note? List the gaps.</string>
+    <string name="quick_tags">Suggest tags</string>
+    <string name="quick_tags_prompt">Suggest a few short tags for this note, written as #tag.</string>
+    <string name="quick_links">Suggest links</string>
+    <string name="quick_links_prompt">Which topics in this note deserve a note of their own to link to? Write each as a [[wiki link]] with a short reason.</string>
+    <string name="api_key_not_saved">Couldn\'t save the API key on this device</string>
+    <string name="prefs_save_chats_key" translatable="false">prefs_save_chats_key</string>
+    <string name="prefs_save_chats_title">Save chats</string>
+    <string name="prefs_save_chats_summary">Keep chats encrypted on this device and reopen the last one. Chats already saved stay until you delete them.</string>
+    <string name="menu_new_chat">New chat</string>
+    <string name="history_title">Saved chats</string>
+    <string name="history_empty">No saved chats yet</string>
+    <string name="history_delete">Delete chat</string>
+    <string name="history_delete_all">Delete all</string>
+    <string name="history_delete_all_title">Delete all chats?</string>
+    <string name="history_delete_all_message">This can\'t be undone.</string>
+    <string name="menu_save_as_note">Save chat as note</string>
+    <string name="chat_empty">This chat is empty</string>
+    <string name="chat_too_long">This chat is too long to share at once. Copy the parts you need instead.</string>
+    <string name="chat_label_user">You</string>
+    <string name="chat_label_assistant">AI</string>
 </resources>

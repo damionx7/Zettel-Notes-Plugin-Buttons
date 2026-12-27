@@ -1,69 +1,62 @@
 package org.eu.thedoc.zettelnotes.buttons.chat;
 
+import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
-import android.content.SharedPreferences;
+import android.os.Build;
 import android.os.Bundle;
-import android.util.Log;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.FrameLayout;
-import android.widget.ListView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.widget.AppCompatImageButton;
 import androidx.appcompat.widget.TooltipCompat;
-import com.cjcrafter.openai.OpenAI;
-import com.cjcrafter.openai.chat.ChatMessage;
-import com.cjcrafter.openai.chat.ChatRequest;
-import com.cjcrafter.openai.chat.ChatResponseChunk;
+import androidx.lifecycle.ViewModelProvider;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.google.android.material.textfield.TextInputEditText;
-import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
-import java.util.ArrayList;
-import java.util.LinkedList;
 import java.util.List;
-import java.util.concurrent.Executor;
-import java.util.concurrent.TimeUnit;
-import okhttp3.OkHttpClient;
-import okhttp3.logging.HttpLoggingInterceptor;
-import okhttp3.logging.HttpLoggingInterceptor.Level;
-import org.eu.thedoc.zettelnotes.buttons.chat.CustomTextView.Listener;
+import org.eu.thedoc.zettelnotes.interfaces.BuildConfig;
 import org.eu.thedoc.zettelnotes.plugins.base.BaseActivity;
-import org.eu.thedoc.zettelnotes.plugins.base.utils.AppExecutor;
 import org.eu.thedoc.zettelnotes.plugins.base.utils.ToastsHelper;
 import org.eu.thedoc.zettelnotes.plugins.base.utils.Utils;
 
 public class ChatActivity
     extends BaseActivity
-    implements Listener {
+    implements MessageAdapter.Listener, ChatHistoryDialog.Listener {
 
   public static final String ERROR_STRING = "intent-error";
   public static final String INTENT_EXTRA_BUTTON_MODE = "intent-extra-button-mode";
   public static final String INTENT_EXTRA_TEXT_SELECTED = "intent-extra-text-selected";
   public static final String INTENT_EXTRA_REPLACE_TEXT = "intent-extra-text-replace";
   public static final String INTENT_EXTRA_INSERT_TEXT = "intent-extra-insert-text";
-  private final List<ChatMessage> mChatMessages = new ArrayList<>();
-  private final Executor mHandler = AppExecutor
-      .getInstance()
-      .mainThread();
-  private final Executor mNetworkIO = AppExecutor
-      .getInstance()
-      .networkIO();
-  private OpenAI openai;
+  public static final String INTENT_EXTRA_NOTE_TEXT = "intent-extra-note-text";
+  public static final String INTENT_EXTRA_NOTE_NAME = "intent-extra-note-name";
+  public static final String INTENT_EXTRA_NOTE_CAPPED = "intent-extra-note-capped";
+  //Android refuses intents near 1 MB (2 bytes for each character)
+  private static final int MAX_SHARE_LENGTH = 200_000;
+
+  private ChatViewModel mChatViewModel;
   private MessageAdapter mMessageAdapter;
 
-  private AppCompatImageButton mSendButton, mPromptButton;
+  private MaterialButton mSendButton, mPromptButton;
 
   private LinearProgressIndicator mProgressIndicator;
 
-  private SharedPreferences mSharedPreferences;
-  private String mSystemPrompt, mApiKey, mApiUrl, mApiModel;
-  private boolean mSingleMessage;
+  private TextInputEditText mEditText;
+  private Chip mNoteChip;
+  private ChipGroup mNoteChips;
+  private ChatSettings mChatSettings;
+  private boolean mMaterialYou;
 
   @Override
   public boolean onCreateOptionsMenu(Menu menu) {
@@ -80,32 +73,48 @@ public class ChatActivity
       intent.setClass(getApplicationContext(), SettingsActivity.class);
       startActivity(intent);
       return true;
+    } else if (id == R.id.menu_new_chat) {
+      mChatViewModel.openChat(new Chat());
+      return true;
+    } else if (id == R.id.menu_save_as_note) {
+      saveAsNote();
+      return true;
+    } else if (id == R.id.menu_history) {
+      mChatViewModel.loadChats(chats -> {
+        if (!isFinishing() && !isDestroyed()) {
+          ChatHistoryDialog.show(this, chats, this);
+        }
+      });
+      return true;
     }
     return super.onOptionsItemSelected(item);
   }
 
-  private void initializeSharedPrefs() {
-    mSystemPrompt = mSharedPreferences.getString(getString(R.string.prefs_system_prompt_key),
-        getString(R.string.prefs_default_system_prompt));
-    //restore user prompt
-    String userPrompt = mSharedPreferences.getString(getString(R.string.prefs_user_selected_system_prompt_key), "");
-    if (!userPrompt.isEmpty()) {
-      mSystemPrompt = userPrompt;
+  private void saveAsNote() {
+    Chat chat = mChatViewModel.getChat();
+    if (chat.getMessages().isEmpty()) {
+      ToastsHelper.showToast(this, getString(R.string.chat_empty));
+      return;
     }
-
-    mApiKey = mSharedPreferences.getString(getString(R.string.prefs_api_key), "");
-    mApiUrl = mSharedPreferences.getString(getString(R.string.prefs_api_url_key), "");
-    mApiModel = mSharedPreferences.getString(getString(R.string.prefs_api_model_key), getString(R.string.model_gpt_5_1));
-    if (mApiModel.equals(getString(R.string.model_custom))) {
-      //set custom model
-      mApiModel = mSharedPreferences.getString(getString(R.string.prefs_custom_model_key), getString(R.string.model_gpt_5_1));
+    String markdown = chat.toMarkdown(getString(R.string.chat_label_user), getString(R.string.chat_label_assistant));
+    if (markdown.length() > MAX_SHARE_LENGTH) {
+      ToastsHelper.showToast(this, getString(R.string.chat_too_long));
+      return;
     }
-
-    mSingleMessage = mSharedPreferences.getBoolean(getString(R.string.prefs_single_message_key), false);
+    Intent intent = new Intent(Intent.ACTION_SEND)
+        .setType("text/plain")
+        .setPackage(BuildConfig.ZETTEL_PACKAGE_NAME)
+        .putExtra(Intent.EXTRA_TEXT, markdown);
+    try {
+      startActivity(intent);
+    } catch (ActivityNotFoundException e) {
+      //debug build of the app, or not installed
+      startActivity(Intent.createChooser(intent.setPackage(null), getString(R.string.menu_save_as_note)));
+    }
   }
 
-  private String getTextSelected() {
-    String string = getIntent().getStringExtra(INTENT_EXTRA_TEXT_SELECTED);
+  private static String getTextSelected(Intent intent) {
+    String string = intent.getStringExtra(INTENT_EXTRA_TEXT_SELECTED);
     if (string != null && !string.isEmpty()) {
       return String.format("\"%s\"", string);
     }
@@ -116,31 +125,20 @@ public class ChatActivity
     return getIntent().getBooleanExtra(INTENT_EXTRA_BUTTON_MODE, false);
   }
 
-  private List<String> getPrompts() {
-    String json = mSharedPreferences.getString(getString(R.string.prefs_system_prompts_key), "");
-    List<String> prompts = new Gson().fromJson(json, new TypeToken<LinkedList<String>>() {}.getType());
-    if (prompts == null) {
-      prompts = new LinkedList<>();
-    }
-    return prompts;
-  }
-
-  private void savePrompts(List<String> prompts) {
-    mSharedPreferences
-        .edit()
-        .putString(getString(R.string.prefs_system_prompts_key), new Gson().toJson(prompts))
-        .apply();
-  }
-
   @Override
   protected void onCreate(
       @Nullable Bundle savedInstanceState) {
+    mChatSettings = new ChatSettings(this);
+    mChatSettings.applyTheme(this);
+    mMaterialYou = mChatSettings.isMaterialYou();
     super.onCreate(savedInstanceState);
     setContentView(R.layout.activity_main);
 
-    TextInputEditText editText = findViewById(R.id.edit_text);
-    editText.setText(getTextSelected());
-    editText.requestFocus();
+    mEditText = findViewById(R.id.edit_text);
+    if (savedInstanceState == null) {
+      mEditText.setText(getTextSelected(getIntent()));
+    }
+    mEditText.requestFocus();
 
     mProgressIndicator = findViewById(R.id.activity_main_progress_bar);
 
@@ -150,107 +148,181 @@ public class ChatActivity
 
     mSendButton = findViewById(R.id.send_button);
 
-    mMessageAdapter = new MessageAdapter();
-    mMessageAdapter.setListener(this);
+    mMessageAdapter = new MessageAdapter(this, this);
 
-    ListView listView = findViewById(R.id.list_view);
-    listView.setAdapter(mMessageAdapter);
+    LinearLayoutManager layoutManager = new LinearLayoutManager(this);
+    layoutManager.setStackFromEnd(true);
+    RecyclerView messageList = findViewById(R.id.message_list);
+    messageList.setLayoutManager(layoutManager);
+    //the default animation flickers while a reply is arriving
+    messageList.setItemAnimator(null);
+    messageList.setAdapter(mMessageAdapter);
 
-    mSharedPreferences = getSharedPreferences(SettingsActivity.PREFS, MODE_PRIVATE);
-
-    initializeSharedPrefs();
-    initializeAiAgent();
-    setSystemPrompt(mSystemPrompt);
-
-    mSendButton.setOnClickListener(v -> {
-      String text = editText
-          .getText()
-          .toString();
-      if (!text.isEmpty()) {
-        ChatMessage message = ChatMessage.toUserMessage(text);
-        editText.setText("");
-        addMessage(message);
-
-        if (mSingleMessage) {
-          //clear prev messages
-          setSystemPrompt(mSystemPrompt);
-          mChatMessages.add(message);
+    mChatViewModel = new ViewModelProvider(this).get(ChatViewModel.class);
+    mChatViewModel.getMessages().observe(this, messages -> {
+      if (mMessageAdapter.setMessages(mChatViewModel.getChat().getId(), messages) && !messages.isEmpty()) {
+        messageList.scrollToPosition(messages.size() - 1);
+      }
+      showStreaming(mChatViewModel.isStreaming());
+    });
+    mChatViewModel.getUnsentText().observe(this, text -> {
+      if (text != null) {
+        if (mEditText.length() == 0) {
+          mEditText.setText(text);
         }
-
-        ChatRequest chatRequest = ChatRequest
-            .builder()
-            .model(mApiModel)
-            .messages(mChatMessages)
-            .build();
-        sendMessage(chatRequest);
-
-        toggleUIProgressIndicators(false);
+        mChatViewModel.clearUnsentText();
       }
     });
+
+    mNoteChips = findViewById(R.id.note_chips);
+    mNoteChip = findViewById(R.id.note_chip_include);
+    mNoteChip.setOnClickListener(v -> {
+      if (mNoteChip.isChecked()) {
+        //checked once the user agrees
+        mNoteChip.setChecked(false);
+        includeNote(null);
+      } else {
+        mChatViewModel.setNoteIncluded(false);
+      }
+    });
+    addQuickPrompt(R.string.quick_summarise, R.string.quick_summarise_prompt);
+    addQuickPrompt(R.string.quick_gaps, R.string.quick_gaps_prompt);
+    addQuickPrompt(R.string.quick_tags, R.string.quick_tags_prompt);
+    addQuickPrompt(R.string.quick_links, R.string.quick_links_prompt);
+    showNoteChips();
+
+    mSendButton.setOnClickListener(v -> {
+      if (mChatViewModel.isStreaming()) {
+        mChatViewModel.stop();
+      } else {
+        String text = mEditText
+            .getText()
+            .toString();
+        if (!text.isBlank() && send(text)) {
+          mEditText.setText("");
+        }
+      }
+    });
+  }
+
+  private void addQuickPrompt(int title, int prompt) {
+    Chip chip = new Chip(this);
+    chip.setText(title);
+    chip.setOnClickListener(v -> {
+      if (!mChatViewModel.isStreaming()) {
+        includeNote(() -> send(getString(prompt)));
+      }
+    });
+    mNoteChips.addView(chip);
+  }
+
+  private void showNoteChips() {
+    Intent intent = getIntent();
+    boolean hasNote = intent.hasExtra(INTENT_EXTRA_NOTE_TEXT);
+    findViewById(R.id.note_chips_scroll).setVisibility(hasNote ? View.VISIBLE : View.GONE);
+    if (!hasNote) {
+      return;
+    }
+    mNoteChip.setText(getString(intent.getBooleanExtra(INTENT_EXTRA_NOTE_CAPPED, false) ? R.string.note_include_capped : R.string.note_include,
+        intent.getStringExtra(INTENT_EXTRA_NOTE_NAME), NoteContext.MAX_LENGTH));
+    mNoteChip.setChecked(mChatViewModel.isNoteIncluded());
+  }
+
+  /**
+   * Turns the note on, after asking the first time.
+   */
+  private void includeNote(@Nullable Runnable then) {
+    if (mChatSettings.isNoteSendingAccepted()) {
+      mChatViewModel.setNoteIncluded(true);
+      mNoteChip.setChecked(true);
+      if (then != null) {
+        then.run();
+      }
+      return;
+    }
+
+    String host;
+    try {
+      host = mChatSettings.getApiUrl().getHost();
+    } catch (IllegalArgumentException e) {
+      ToastsHelper.showToast(this, e.getMessage());
+      return;
+    }
+    new MaterialAlertDialogBuilder(this)
+        .setTitle(R.string.note_send_title)
+        .setMessage(getString(R.string.note_send_message, host))
+        .setPositiveButton(R.string.note_send_ok, (d, w) -> {
+          mChatSettings.setNoteSendingAccepted();
+          includeNote(then);
+        })
+        .setNegativeButton(android.R.string.cancel, null)
+        .show();
+  }
+
+  /**
+   * @return false if the settings don't allow sending; the user has been told why
+   */
+  private boolean send(String text) {
+    try {
+      mChatViewModel.send(text, getIntent().getStringExtra(INTENT_EXTRA_NOTE_NAME), getIntent().getStringExtra(INTENT_EXTRA_NOTE_TEXT));
+      return true;
+    } catch (IllegalArgumentException e) {
+      ToastsHelper.showToast(this, e.getMessage());
+      return false;
+    }
+  }
+
+  @Override
+  protected void onNewIntent(Intent intent) {
+    super.onNewIntent(intent);
+    if (intent.getBooleanExtra(INTENT_EXTRA_BUTTON_MODE, false)) {
+      setIntent(intent);
+      //another note may be open now
+      mChatViewModel.setNoteIncluded(false);
+      showNoteChips();
+      mMessageAdapter.notifyDataSetChanged();
+    }
+    //otherwise text shared from another app: the chat stays tied to the note it was opened from
+
+    String text = getTextSelected(intent);
+    if (!text.isEmpty()) {
+      if (mEditText.length() > 0) {
+        mEditText.append("\n");
+      }
+      mEditText.append(text);
+    }
   }
 
   @Override
   protected void onResume() {
     super.onResume();
-    //
-    initializeSharedPrefs();
-    initializeAiAgent();
-  }
-
-  private void initializeAiAgent() {
-    OkHttpClient.Builder client = new OkHttpClient.Builder();
-    client.connectTimeout(30, TimeUnit.SECONDS);
-    client.readTimeout(30, TimeUnit.SECONDS);
-    client.writeTimeout(30, TimeUnit.SECONDS);
-    if (BuildConfig.DEBUG) {
-      client
-          .addInterceptor(new HttpLoggingInterceptor().setLevel(Level.BODY))
-          .build();
+    if (mMaterialYou != mChatSettings.isMaterialYou()) {
+      //changed in the settings
+      recreate();
     }
-
-    OpenAI.Builder builder = OpenAI.builder();
-    if (!mApiUrl.isBlank()) {
-      builder.baseUrl(mApiUrl);
-    }
-    builder
-        .apiKey(mApiKey)
-        .client(client.build());
-    openai = builder.build();
   }
 
   private void showPromptSelectDialog() {
-    List<String> prompts = getPrompts();
-    int selected = Math.max(-1, prompts.indexOf(mSystemPrompt));
+    List<String> prompts = mChatSettings.getPrompts();
+    int selected = Math.max(-1, prompts.indexOf(mChatSettings.getSystemPrompt()));
 
     new MaterialAlertDialogBuilder(this)
         .setTitle("Select prompt")
         .setSingleChoiceItems(new ArrayAdapter<>(this, R.layout.item_prompt_single_choice, prompts), selected, (d, which) -> {
-          setSystemPrompt(prompts.get(which));
+          mChatSettings.pickSystemPrompt(prompts.get(which));
           d.dismiss();
         })
-        .setNeutralButton("Default", (d, w) -> setSystemPrompt(
-            mSharedPreferences.getString(getString(R.string.prefs_system_prompt_key), getString(R.string.prefs_default_system_prompt))))
+        .setNeutralButton("Default", (d, w) -> mChatSettings.clearPickedSystemPrompt())
         .setPositiveButton("Add", (d, w) -> showPromptEnterDialog())
         .setNegativeButton("Remove", (d, w) -> {
           if (!prompts.isEmpty() && selected >= 0) {
             prompts.remove(selected);
-            savePrompts(prompts);
+            mChatSettings.savePrompts(prompts);
+            mChatSettings.clearPickedSystemPrompt();
             showPromptSelectDialog();
           }
         })
         .show();
-  }
-
-  private void setSystemPrompt(String prompt) {
-    mChatMessages.clear();
-    //
-    mSystemPrompt = prompt;
-    mChatMessages.add(ChatMessage.toSystemMessage(prompt));
-    //
-    mSharedPreferences
-        .edit()
-        .putString(getString(R.string.prefs_user_selected_system_prompt_key), prompt)
-        .apply();
   }
 
   private void showPromptEnterDialog() {
@@ -272,9 +344,9 @@ public class ChatActivity
               .toString()
               .trim();
           if (!text.isEmpty()) {
-            List<String> prompts = getPrompts();
+            List<String> prompts = mChatSettings.getPrompts();
             prompts.add(text);
-            savePrompts(prompts);
+            mChatSettings.savePrompts(prompts);
           }
           showPromptSelectDialog();
         })
@@ -282,49 +354,10 @@ public class ChatActivity
         .show();
   }
 
-  private void addMessage(ChatMessage prompt) {
-    mChatMessages.add(prompt);
-    mMessageAdapter.addItem(prompt);
-  }
-
-  //https://github.com/CJCrafter/ChatGPT-Java-API/wiki/Java#Streaming-Chat-Completion
-  private void sendMessage(ChatRequest request) {
-    StringBuilder stringBuilder = new StringBuilder();
-    int pos = mMessageAdapter.addItem(ChatMessage.toAssistantMessage(""));
-    mNetworkIO.execute(() -> {
-      try {
-        for (ChatResponseChunk chunk : openai.streamChatCompletion(request)) {
-          // This is nullable! ChatGPT will return null AT LEAST ONCE PER MESSAGE.
-          String response = chunk
-              .get(0)
-              .getDeltaContent();
-          if (response != null) {
-            stringBuilder.append(response);
-            runOnUiThread(() -> mMessageAdapter.updateItem(pos, ChatMessage.toAssistantMessage(stringBuilder.toString())));
-          }
-
-          // When the response is finished, we can add it to the messages list.
-          if (chunk
-              .get(0)
-              .isFinished()) {
-            mChatMessages.add(chunk
-                .get(0)
-                .getMessage());
-          }
-        }
-      } catch (Exception e) {
-        Log.e("ERROR", e.toString(), e);
-        ToastsHelper.showToast(this, e.getMessage() == null ? e.toString() : e.getMessage());
-        runOnUiThread(() -> mMessageAdapter.updateItem(pos, ChatMessage.toAssistantMessage(e.toString())));
-      } finally {
-        runOnUiThread(() -> toggleUIProgressIndicators(true));
-      }
-    });
-  }
-
-  private void toggleUIProgressIndicators(boolean b) {
-    mProgressIndicator.setVisibility(b ? View.GONE : View.VISIBLE);
-    mSendButton.setEnabled(b);
+  private void showStreaming(boolean streaming) {
+    mProgressIndicator.setVisibility(streaming ? View.VISIBLE : View.GONE);
+    mSendButton.setIconResource(streaming ? R.drawable.ic_stop : R.drawable.ic_send);
+    mSendButton.setContentDescription(getString(streaming ? R.string.chat_stop : R.string.chat_send));
   }
 
   @Override
@@ -340,26 +373,54 @@ public class ChatActivity
   }
 
   @Override
-  public void onMenuItemInsertClick(String text) {
-    ToastsHelper.showToast(this, text);
-    setResult(RESULT_OK, new Intent().putExtra(INTENT_EXTRA_INSERT_TEXT, text));
-    finish();
+  public void onChatClick(@NonNull Chat chat) {
+    //the open chat may have changed since the list was loaded
+    if (!chat.getId().equals(mChatViewModel.getChat().getId())) {
+      mChatViewModel.openChat(chat);
+    }
   }
 
   @Override
-  public void onMenuItemReplaceClick(String text) {
-    ToastsHelper.showToast(this, text);
-    setResult(RESULT_OK, new Intent().putExtra(INTENT_EXTRA_REPLACE_TEXT, text));
-    finish();
+  public void onDeleteChat(@NonNull Chat chat) {
+    mChatViewModel.deleteChat(chat);
   }
 
   @Override
-  public boolean enableInsertMenuItem() {
+  public void onDeleteAllChats() {
+    mChatViewModel.deleteAllChats();
+  }
+
+  @Override
+  public boolean canInsert() {
     return isButtonMode();
   }
 
   @Override
-  public boolean enableReplaceMenuItem() {
-    return !getTextSelected().isEmpty();
+  public boolean canReplace() {
+    return isButtonMode() && !getTextSelected(getIntent()).isEmpty();
+  }
+
+  @Override
+  public void onInsertClick(@NonNull String text) {
+    returnText(INTENT_EXTRA_INSERT_TEXT, text);
+  }
+
+  @Override
+  public void onReplaceClick(@NonNull String text) {
+    returnText(INTENT_EXTRA_REPLACE_TEXT, text);
+  }
+
+  private void returnText(String extra, String text) {
+    setResult(RESULT_OK, new Intent().putExtra(extra, text));
+    finish();
+  }
+
+  @Override
+  public void onCopyClick(@NonNull String text) {
+    getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText(getString(R.string.app_name), text));
+    //Android 13 and later show their own confirmation
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+      ToastsHelper.showToast(this, getString(R.string.chat_copied));
+    }
   }
 }
