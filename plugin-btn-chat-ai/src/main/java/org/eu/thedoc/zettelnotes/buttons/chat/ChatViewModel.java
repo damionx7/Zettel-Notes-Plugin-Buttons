@@ -1,6 +1,8 @@
 package org.eu.thedoc.zettelnotes.buttons.chat;
 
 import android.app.Application;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -23,8 +25,10 @@ public class ChatViewModel
     extends AndroidViewModel {
 
   private static final String TAG = "ChatViewModel";
+  private static final long UPDATE_INTERVAL_MS = 100;
 
   private final AppExecutor mAppExecutor = AppExecutor.getInstance();
+  private final Handler mHandler = new Handler(Looper.getMainLooper());
   private final ChatSettings mChatSettings;
   private final ChatStore mChatStore;
   private final MutableLiveData<List<Message>> mMessagesLiveData = new MutableLiveData<>(Collections.emptyList());
@@ -225,15 +229,15 @@ public class ChatViewModel
     try {
       boolean finished = client.readChat(call, text -> {
         content.append(text);
-        //one screen update at a time, however fast the text arrives
+        //a few screen updates a second, however fast the text arrives: each one formats the whole reply again
         if (updatePending.compareAndSet(false, true)) {
-          mAppExecutor.mainThread().execute(() -> {
+          mHandler.postDelayed(() -> {
             updatePending.set(false);
             if (reply.getState() == State.STREAMING) {
               reply.setContent(content.toString());
               notifyChanged();
             }
-          });
+          }, UPDATE_INTERVAL_MS);
         }
       });
       if (content.length() == 0) {
