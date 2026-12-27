@@ -22,6 +22,8 @@
     <string name="free_server_title">Use free AI from OVHcloud?</string>
     <string name="free_server_message">You haven\'t set an API key, so your messages are sent to OVHcloud\'s servers in the EU. If \u201cInclude this note\u201d is on, the note\u2019s text is sent too.\n\nOVHcloud says it doesn\'t store messages or train AI on them. It does log your IP address.\n\nThe free AI answers about 2 messages a minute. To use another server, add your API key in Settings.</string>
     <string name="free_server_ok">Use free AI</string>
+    <string name="free_server_limit">The free AI is busy. It answers about 2 messages a minute, shared by everyone on your network. Wait a minute and send again, or add your own API key in Settings.</string>
+    <string name="free_server_unavailable">The free AI isn\'t available (%1$s). Pick another model or add your own API key in Settings.</string>
     <string name="free_model_summary">Newest Qwen model</string>
     <string name="prefs_model_title">Model</string>
     <string name="model_dialog_hint">Model name</string>

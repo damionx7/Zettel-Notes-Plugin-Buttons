@@ -232,7 +232,25 @@ public class ChatClient {
 
   private void throwIfFailed(Response response) throws IOException {
     if (!response.isSuccessful()) {
-      throw new IOException(getErrorMessage(response.body().string(), "HTTP " + response.code()));
+      throw new HttpException(response.code(), getErrorMessage(response.body().string(), "HTTP " + response.code()));
+    }
+  }
+
+  /**
+   * The server refused the request. The message holds the server's own words.
+   */
+  public static class HttpException
+      extends IOException {
+
+    private final int mCode;
+
+    HttpException(int code, String message) {
+      super(message);
+      mCode = code;
+    }
+
+    public int getCode() {
+      return mCode;
     }
   }
 

@@ -139,6 +139,7 @@ public class ChatViewModel
     if (isStreaming()) {
       return;
     }
+    boolean free = mChatSettings.isFreeServer();
     ChatClient client = mChatSettings.newClient();
     List<Message> history = mChatSettings.isSingleMessage() ? Collections.emptyList() : mChat.getMessages();
     String systemPrompt = mChatSettings.getSystemPrompt();
@@ -157,7 +158,7 @@ public class ChatViewModel
     save();
     notifyChanged();
 
-    mAppExecutor.networkIO().execute(() -> receive(client, call, reply));
+    mAppExecutor.networkIO().execute(() -> receive(client, call, reply, free));
   }
 
   public void stop() {
@@ -203,7 +204,7 @@ public class ChatViewModel
     }
   }
 
-  private void receive(ChatClient client, Call call, Message reply) {
+  private void receive(ChatClient client, Call call, Message reply, boolean free) {
     //thread safe: written here, read on the main thread
     StringBuffer content = new StringBuffer();
     AtomicBoolean updatePending = new AtomicBoolean();
@@ -234,11 +235,28 @@ public class ChatViewModel
         Log.w(TAG, "Request failed", e);
         state = State.FAILED;
         notice = e.getMessage() == null ? e.toString() : e.getMessage();
+        if (free && e instanceof ChatClient.HttpException) {
+          notice = describeFreeServerError(((ChatClient.HttpException) e).getCode(), notice);
+        }
       }
     }
     State finalState = state;
     String finalNotice = notice;
     mAppExecutor.mainThread().execute(() -> onReplyEnded(call, reply, finalState, content.toString(), finalNotice));
+  }
+
+  private String describeFreeServerError(int code, String message) {
+    switch (code) {
+      case 429:
+        return getApplication().getString(R.string.free_server_limit);
+      case 401:
+      case 403:
+      case 404:
+        //free access has ended, or the model is gone
+        return getApplication().getString(R.string.free_server_unavailable, message);
+      default:
+        return message;
+    }
   }
 
   private void onReplyEnded(Call call, Message reply, State state, String content, @Nullable String notice) {
