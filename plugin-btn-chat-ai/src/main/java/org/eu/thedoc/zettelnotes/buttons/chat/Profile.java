@@ -44,6 +44,24 @@ public class Profile {
     this("", "", "");
   }
 
+  /**
+   * @param hasApiKey true also for a key that can't be read, so that its messages never move to the free server unnoticed
+   * @return the profile for the settings of a version without profiles, or null if they used the free server
+   */
+  @Nullable
+  static Profile fromOldSettings(boolean hasApiKey, @NonNull String url, @NonNull String model) {
+    boolean openAi = ApiUrl.isOpenAi(url);
+    if (openAi && !hasApiKey) {
+      return null;
+    }
+    String host = getHost(url);
+    Profile profile = new Profile(ID_MOVED, openAi ? "OpenAI" : host == null ? "Server" : host, url.isBlank() ? ApiUrl.DEFAULT : url.trim());
+    //older versions sent this name to every server when none was picked
+    profile.setModel(model.isBlank() ? ModelList.DEFAULT : model);
+    profile.setKeySet(hasApiKey);
+    return profile;
+  }
+
   @Nullable
   private static String getHost(String url) {
     try {
