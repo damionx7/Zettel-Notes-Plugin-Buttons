@@ -1,5 +1,6 @@
 package org.eu.thedoc.zettelnotes.buttons.chat;
 
+import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
@@ -24,6 +25,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.google.android.material.textfield.TextInputEditText;
 import java.util.List;
+import org.eu.thedoc.zettelnotes.interfaces.BuildConfig;
 import org.eu.thedoc.zettelnotes.plugins.base.BaseActivity;
 import org.eu.thedoc.zettelnotes.plugins.base.utils.ToastsHelper;
 import org.eu.thedoc.zettelnotes.plugins.base.utils.Utils;
@@ -40,6 +42,8 @@ public class ChatActivity
   public static final String INTENT_EXTRA_NOTE_TEXT = "intent-extra-note-text";
   public static final String INTENT_EXTRA_NOTE_NAME = "intent-extra-note-name";
   public static final String INTENT_EXTRA_NOTE_CAPPED = "intent-extra-note-capped";
+  //Android refuses intents near 1 MB (2 bytes for each character)
+  private static final int MAX_SHARE_LENGTH = 200_000;
 
   private ChatViewModel mChatViewModel;
   private MessageAdapter mMessageAdapter;
@@ -72,6 +76,9 @@ public class ChatActivity
     } else if (id == R.id.menu_new_chat) {
       mChatViewModel.openChat(new Chat());
       return true;
+    } else if (id == R.id.menu_save_as_note) {
+      saveAsNote();
+      return true;
     } else if (id == R.id.menu_history) {
       mChatViewModel.loadChats(chats -> {
         if (!isFinishing() && !isDestroyed()) {
@@ -81,6 +88,29 @@ public class ChatActivity
       return true;
     }
     return super.onOptionsItemSelected(item);
+  }
+
+  private void saveAsNote() {
+    Chat chat = mChatViewModel.getChat();
+    if (chat.getMessages().isEmpty()) {
+      ToastsHelper.showToast(this, getString(R.string.chat_empty));
+      return;
+    }
+    String markdown = chat.toMarkdown(getString(R.string.chat_label_user), getString(R.string.chat_label_assistant));
+    if (markdown.length() > MAX_SHARE_LENGTH) {
+      ToastsHelper.showToast(this, getString(R.string.chat_too_long));
+      return;
+    }
+    Intent intent = new Intent(Intent.ACTION_SEND)
+        .setType("text/plain")
+        .setPackage(BuildConfig.ZETTEL_PACKAGE_NAME)
+        .putExtra(Intent.EXTRA_TEXT, markdown);
+    try {
+      startActivity(intent);
+    } catch (ActivityNotFoundException e) {
+      //debug build of the app, or not installed
+      startActivity(Intent.createChooser(intent.setPackage(null), getString(R.string.menu_save_as_note)));
+    }
   }
 
   private static String getTextSelected(Intent intent) {

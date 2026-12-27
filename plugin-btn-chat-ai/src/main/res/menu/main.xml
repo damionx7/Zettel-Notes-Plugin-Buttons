@@ -16,4 +16,9 @@
        app:showAsAction="ifRoom"
        android:icon="@drawable/ic_settings"
        android:id="@+id/menu_settings" />
+
+    <item
+       android:title="@string/menu_save_as_note"
+       app:showAsAction="never"
+       android:id="@+id/menu_save_as_note" />
 </menu>
