@@ -35,4 +35,10 @@
     <string name="chat_message_hint">Message</string>
     <string name="chat_send">Send message</string>
     <string name="chat_stop">Stop reply</string>
+    <string name="prefs_note_sending_accepted_key" translatable="false">prefs_note_sending_accepted_key</string>
+    <string name="note_include">Include this note: %1$s</string>
+    <string name="note_include_capped">Include first %2$,d characters: %1$s</string>
+    <string name="note_send_title">Send this note?</string>
+    <string name="note_send_message">While \u201cInclude this note\u201d is on, the note\u2019s text is sent to %1$s with each message.</string>
+    <string name="note_send_ok">Include note</string>
 </resources>

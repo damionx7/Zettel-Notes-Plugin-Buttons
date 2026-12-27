@@ -31,6 +31,8 @@ public class ChatViewModel
   private final MutableLiveData<String> mUnsentText = new MutableLiveData<>();
   //the request being answered, if any
   private Call mCall;
+  //off each time the chat opens, so that a note is never sent by accident
+  private boolean mIncludeNote;
 
   public ChatViewModel(@NonNull Application application) {
     super(application);
@@ -79,16 +81,30 @@ public class ChatViewModel
     return mCall != null;
   }
 
+  public boolean isNoteIncluded() {
+    return mIncludeNote;
+  }
+
+  public void setNoteIncluded(boolean included) {
+    mIncludeNote = included;
+  }
+
   /**
+   * @param noteName name of the current note
+   * @param noteText its text, or null without one. Sent only if {@link #isNoteIncluded()}
    * @throws IllegalArgumentException with a message for the user, if the settings can't be used
    */
-  public void send(@NonNull String text) {
+  public void send(@NonNull String text, @Nullable String noteName, @Nullable String noteText) {
     if (isStreaming()) {
       return;
     }
     ChatClient client = mChatSettings.newClient();
     List<Message> history = mChatSettings.isSingleMessage() ? Collections.emptyList() : mMessages;
-    Call call = client.newChatCall(mChatSettings.getModel(), buildRequest(mChatSettings.getSystemPrompt(), history, text));
+    String systemPrompt = mChatSettings.getSystemPrompt();
+    if (mIncludeNote && noteText != null) {
+      systemPrompt = NoteContext.addTo(systemPrompt, noteName == null ? "" : noteName, noteText);
+    }
+    Call call = client.newChatCall(mChatSettings.getModel(), buildRequest(systemPrompt, history, text));
 
     Message reply = new Message(Message.ROLE_ASSISTANT, "", State.STREAMING);
     mMessages.add(new Message(Message.ROLE_USER, text));
