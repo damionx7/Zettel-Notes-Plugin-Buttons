@@ -15,6 +15,8 @@ import android.widget.FrameLayout;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.TooltipCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.button.MaterialButton;
@@ -75,6 +77,8 @@ public class ChatActivity
       return true;
     } else if (id == R.id.menu_new_chat) {
       mChatViewModel.openChat(new Chat());
+      mEditText.requestFocus();
+      WindowCompat.getInsetsController(getWindow(), mEditText).show(WindowInsetsCompat.Type.ime());
       return true;
     } else if (id == R.id.menu_save_as_note) {
       saveAsNote();
