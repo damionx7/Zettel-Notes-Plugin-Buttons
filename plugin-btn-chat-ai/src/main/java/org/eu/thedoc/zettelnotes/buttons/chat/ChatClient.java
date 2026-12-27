@@ -214,7 +214,7 @@ public class ChatClient {
   public List<String> listModels() throws IOException {
     try (Response response = newCall(newRequest(mApiUrl.models())).execute()) {
       throwIfFailed(response);
-      return ModelList.usable(parseModels(response.body().string()), mApiUrl.isOpenAi());
+      return ModelList.usable(parseModels(response.body().string()), mApiUrl);
     }
   }
 

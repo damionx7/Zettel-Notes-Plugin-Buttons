@@ -17,9 +17,16 @@ class ModelListTest {
   }
 
   @Test
-  void hidesModelsThatCannotChatOnOpenAiOnly() {
+  void hidesOpenAiModelsThatCannotChat() {
     List<String> models = List.of("gpt-6.2-sol", "gpt-image-2", "text-embedding-3-small", "gpt-6-luna");
-    assertEquals(List.of("gpt-6-luna", "gpt-6.2-sol"), ModelList.usable(models, true));
-    assertEquals(4, ModelList.usable(models, false).size());
+    assertEquals(List.of("gpt-6-luna", "gpt-6.2-sol"), ModelList.usable(models, ApiUrl.parse(ApiUrl.DEFAULT)));
+    assertEquals(4, ModelList.usable(models, ApiUrl.parse("https://example.com")).size());
+  }
+
+  @Test
+  void hidesOvhModelsThatCannotChat() {
+    List<String> models = List.of("whisper-large-v3", "Qwen3-Embedding-8B", "Qwen3Guard-Gen-8B", "nvr-tts-en-us", "bge-m3", "gpt-oss-120b",
+        "Qwen3.8-27B");
+    assertEquals(List.of("gpt-oss-120b", "Qwen3.8-27B"), ModelList.usable(models, ApiUrl.parse(ApiUrl.FREE)));
   }
 }
