@@ -15,5 +15,12 @@
     <string name="prefs_single_message_summary">Only send single message. Don\'t send previous messages to server.</string>
     <string name="prefs_temperature_title">Temperature</string>
     <string name="prefs_migrated_key" translatable="false">prefs_migrated_key</string>
+    <string name="prefs_api_key_summary">Your key for the server below. Leave empty if it doesn\'t need one.</string>
+    <string name="prefs_model_title">Model</string>
+    <string name="model_dialog_hint">Model name</string>
+    <string name="model_dialog_refresh">Refresh</string>
+    <string name="model_dialog_loading">Loading models from the server…</string>
+    <string name="model_dialog_loaded">Pick a model or type its name.</string>
+    <string name="model_dialog_failed">Couldn\'t load the list (%1$s). Pick one of these or type a name.</string>
     <string name="chat_reply_incomplete">The reply stopped early and may be incomplete</string>
 </resources>
