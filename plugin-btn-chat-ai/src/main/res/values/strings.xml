@@ -16,7 +16,9 @@
     <string name="prefs_single_message_summary">Only send single message. Don\'t send previous messages to server.</string>
     <string name="prefs_temperature_title">Temperature</string>
     <string name="prefs_migrated_key" translatable="false">prefs_migrated_key</string>
-    <string name="prefs_api_key_summary">Your key for the server below. Leave empty if it doesn\'t need one.</string>
+    <string name="prefs_api_key_summary">Your key for the server below. Leave empty to use free AI from OVHcloud, or if your own server doesn\'t need a key.</string>
+    <string name="free_server_summary">Free AI from OVHcloud. Add an API key to use OpenAI, or enter another server.</string>
+    <string name="free_model_summary">Newest Qwen model</string>
     <string name="prefs_model_title">Model</string>
     <string name="model_dialog_hint">Model name</string>
     <string name="model_dialog_refresh">Refresh</string>
