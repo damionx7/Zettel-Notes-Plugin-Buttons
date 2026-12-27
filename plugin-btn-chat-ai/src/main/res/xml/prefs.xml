@@ -5,6 +5,7 @@
     <EditTextPreference
        android:defaultValue=""
        android:key="@string/prefs_api_key"
+       android:persistent="false"
        android:summary="@string/prefs_api_key_summary"
        android:selectAllOnFocus="true"
        android:singleLine="false"

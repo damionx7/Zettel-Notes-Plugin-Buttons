@@ -6,9 +6,12 @@ import android.os.Bundle;
 import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.preference.EditTextPreference;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceFragmentCompat;
 import com.google.android.material.color.DynamicColors;
+import java.io.IOException;
+import java.security.GeneralSecurityException;
 import org.eu.thedoc.zettelnotes.plugins.base.BaseActivity;
 import org.eu.thedoc.zettelnotes.plugins.base.utils.ToastsHelper;
 
@@ -42,6 +45,20 @@ public class SettingsActivity
 
       mModelPreference = findPreference(getString(R.string.prefs_api_model_key));
       mModelPreference.setSummary(mChatSettings.getModel());
+
+      //not persistent: ChatSettings stores it encrypted
+      EditTextPreference apiKey = findPreference(getString(R.string.prefs_api_key));
+      apiKey.setText(mChatSettings.getApiKey());
+      apiKey.setOnPreferenceChangeListener((preference, value) -> {
+        try {
+          mChatSettings.setApiKey((String) value);
+          return true;
+        } catch (IOException | GeneralSecurityException e) {
+          Log.w("SETTINGS", e);
+          ToastsHelper.showToast(requireContext(), getString(R.string.api_key_not_saved));
+          return false;
+        }
+      });
 
       Preference materialYou = findPreference(getString(R.string.prefs_material_you_key));
       materialYou.setVisible(DynamicColors.isDynamicColorAvailable());

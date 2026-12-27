@@ -3,9 +3,13 @@ package org.eu.thedoc.zettelnotes.buttons.chat;
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.util.Log;
 import androidx.annotation.NonNull;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
+import java.io.File;
+import java.io.IOException;
+import java.security.GeneralSecurityException;
 import java.util.LinkedList;
 import java.util.List;
 
@@ -16,12 +20,57 @@ public class ChatSettings {
   private static final String LEGACY_MODEL_CUSTOM = "custom";
 
   private final Context mContext;
+  private static final String TAG = "ChatSettings";
+  private static final String API_KEY_FILE = "api_key";
+
   private final SharedPreferences mPrefs;
 
   public ChatSettings(@NonNull Context context) {
     mContext = context.getApplicationContext();
     mPrefs = mContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     migrate();
+    encryptApiKey();
+  }
+
+  /**
+   * Older versions kept the API key unencrypted in the settings.
+   */
+  private void encryptApiKey() {
+    String plain = mPrefs.getString(key(R.string.prefs_api_key), "");
+    if (plain.isEmpty()) {
+      return;
+    }
+    try {
+      setApiKey(plain);
+      mPrefs.edit().remove(key(R.string.prefs_api_key)).apply();
+    } catch (IOException | GeneralSecurityException e) {
+      //stays where it is, and is tried again next time
+      Log.w(TAG, "API key was not encrypted", e);
+    }
+  }
+
+  private File getApiKeyFile() {
+    return new File(SecretStore.getFolder(mContext), API_KEY_FILE);
+  }
+
+  @NonNull
+  public String getApiKey() {
+    if (getApiKeyFile().exists()) {
+      try {
+        return SecretStore.read(getApiKeyFile());
+      } catch (IOException | GeneralSecurityException e) {
+        Log.w(TAG, "API key can't be read", e);
+      }
+    }
+    return mPrefs.getString(key(R.string.prefs_api_key), "");
+  }
+
+  public void setApiKey(@NonNull String apiKey) throws IOException, GeneralSecurityException {
+    if (apiKey.isBlank()) {
+      getApiKeyFile().delete();
+    } else {
+      SecretStore.write(getApiKeyFile(), apiKey.trim());
+    }
   }
 
   /**
@@ -70,7 +119,7 @@ public class ChatSettings {
    */
   @NonNull
   public ChatClient newClient() {
-    return new ChatClient(getApiUrl(), mPrefs.getString(key(R.string.prefs_api_key), ""));
+    return new ChatClient(getApiUrl(), getApiKey());
   }
 
   @NonNull
