@@ -2,6 +2,7 @@ package org.eu.thedoc.zettelnotes.buttons.chat;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import com.google.gson.annotations.SerializedName;
 
 public class Message {
 
@@ -9,11 +10,20 @@ public class Message {
   public static final String ROLE_USER = "user";
   public static final String ROLE_ASSISTANT = "assistant";
 
+  @SerializedName("role")
   private final String role;
+  @SerializedName("content")
   private String content;
+  @SerializedName("state")
   private State state;
   //error or hint shown under the text
+  @SerializedName("notice")
   private String notice;
+
+  //for Gson
+  private Message() {
+    this(ROLE_USER, "");
+  }
 
   public Message(@NonNull String role, @NonNull String content) {
     this(role, content, State.DONE);
@@ -56,6 +66,8 @@ public class Message {
   }
 
   public enum State {
-    DONE, STREAMING, FAILED
+    @SerializedName("done") DONE,
+    @SerializedName("streaming") STREAMING,
+    @SerializedName("failed") FAILED
   }
 }
