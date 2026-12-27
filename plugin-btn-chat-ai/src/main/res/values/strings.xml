@@ -41,4 +41,12 @@
     <string name="note_send_title">Send this note?</string>
     <string name="note_send_message">While \u201cInclude this note\u201d is on, the note\u2019s text is sent to %1$s with each message.</string>
     <string name="note_send_ok">Include note</string>
+    <string name="quick_summarise">Summarise</string>
+    <string name="quick_summarise_prompt">Summarise this note.</string>
+    <string name="quick_gaps">Find gaps</string>
+    <string name="quick_gaps_prompt">What is missing, unclear or unsupported in this note? List the gaps.</string>
+    <string name="quick_tags">Suggest tags</string>
+    <string name="quick_tags_prompt">Suggest a few short tags for this note, written as #tag.</string>
+    <string name="quick_links">Suggest links</string>
+    <string name="quick_links_prompt">Which topics in this note deserve a note of their own to link to? Write each as a [[wiki link]] with a short reason.</string>
 </resources>
