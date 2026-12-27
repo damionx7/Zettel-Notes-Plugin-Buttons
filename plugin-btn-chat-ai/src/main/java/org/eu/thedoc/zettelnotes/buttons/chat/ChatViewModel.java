@@ -139,14 +139,17 @@ public class ChatViewModel
     if (isStreaming()) {
       return;
     }
-    boolean free = mChatSettings.isFreeServer();
-    ChatClient client = mChatSettings.newClient();
+    Profile profile = mChatSettings.getProfile();
+    ChatClient client = mChatSettings.newClient(profile);
+    if (profile.getModel().isEmpty()) {
+      throw new IllegalArgumentException(getApplication().getString(R.string.profile_error_no_model, profile.getName()));
+    }
     List<Message> history = mChatSettings.isSingleMessage() ? Collections.emptyList() : mChat.getMessages();
     String systemPrompt = mChatSettings.getSystemPrompt();
     if (mIncludeNote && noteText != null) {
       systemPrompt = NoteContext.addTo(systemPrompt, noteName == null ? "" : noteName, noteText);
     }
-    Call call = client.newChatCall(mChatSettings.getModel(), buildRequest(systemPrompt, history, text));
+    Call call = client.newChatCall(profile.getModel(), buildRequest(systemPrompt, history, text));
 
     Message reply = new Message(Message.ROLE_ASSISTANT, "", State.STREAMING);
     mChat.getMessages().add(new Message(Message.ROLE_USER, text));
@@ -158,7 +161,7 @@ public class ChatViewModel
     save();
     notifyChanged();
 
-    mAppExecutor.networkIO().execute(() -> receive(client, call, reply, free));
+    mAppExecutor.networkIO().execute(() -> receive(client, call, reply, profile.isFree()));
   }
 
   public void stop() {

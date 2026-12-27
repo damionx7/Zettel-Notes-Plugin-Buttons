@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <EditTextPreference
+       android:key="profile_name"
+       android:persistent="false"
+       android:selectAllOnFocus="true"
+       android:singleLine="true"
+       android:title="@string/profile_name_title" />
+
+    <EditTextPreference
+       android:key="profile_url"
+       android:persistent="false"
+       android:selectAllOnFocus="true"
+       android:title="@string/profile_url_title" />
+
+    <EditTextPreference
+       android:key="profile_api_key"
+       android:persistent="false"
+       android:selectAllOnFocus="true"
+       android:title="@string/profile_key_title" />
+
+    <Preference
+       android:key="profile_key_page"
+       android:persistent="false"
+       android:title="@string/profile_key_page_title" />
+
+    <Preference
+       android:key="profile_model"
+       android:persistent="false"
+       android:title="@string/prefs_model_title" />
+
+    <Preference
+       android:key="profile_delete"
+       android:persistent="false"
+       android:title="@string/profile_delete" />
+
+</PreferenceScreen>

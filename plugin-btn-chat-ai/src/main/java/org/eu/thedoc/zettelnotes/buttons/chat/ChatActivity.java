@@ -236,7 +236,8 @@ public class ChatActivity
    * Runs the action, after telling the user once where messages go when the free server is used.
    */
   private void askBeforeFreeServer(Runnable then) {
-    if (!mChatSettings.isFreeServer() || mChatSettings.isFreeServerAccepted()) {
+    Profile profile = mChatSettings.getProfile();
+    if (!profile.isFree() || profile.isAccepted()) {
       then.run();
       return;
     }
@@ -244,11 +245,16 @@ public class ChatActivity
         .setTitle(R.string.free_server_title)
         .setMessage(R.string.free_server_message)
         .setPositiveButton(R.string.free_server_ok, (d, w) -> {
-          mChatSettings.setFreeServerAccepted();
+          accept(profile);
           then.run();
         })
         .setNegativeButton(android.R.string.cancel, null)
         .show();
+  }
+
+  private void accept(Profile profile) {
+    profile.setAccepted(true);
+    mChatSettings.getProfileStore().save(profile);
   }
 
   private void turnNoteOn(@Nullable Runnable then) {
@@ -260,22 +266,24 @@ public class ChatActivity
   }
 
   /**
-   * Turns the note on, after asking the first time.
+   * Turns the note on, after asking the first time for each profile.
    */
   private void includeNote(@Nullable Runnable then) {
-    if (mChatSettings.isFreeServer()) {
+    Profile profile = mChatSettings.getProfile();
+    if (profile.isFree()) {
       //its own notice covers notes too
       askBeforeFreeServer(() -> turnNoteOn(then));
       return;
     }
-    if (mChatSettings.isNoteSendingAccepted()) {
+    if (profile.isAccepted()) {
       turnNoteOn(then);
       return;
     }
 
     String host;
     try {
-      host = mChatSettings.getApiUrl().getHost();
+      mChatSettings.newClient(profile);
+      host = ApiUrl.parse(profile.getUrl()).getHost();
     } catch (IllegalArgumentException e) {
       ToastsHelper.showToast(this, e.getMessage());
       return;
@@ -284,7 +292,7 @@ public class ChatActivity
         .setTitle(R.string.note_send_title)
         .setMessage(getString(R.string.note_send_message, host))
         .setPositiveButton(R.string.note_send_ok, (d, w) -> {
-          mChatSettings.setNoteSendingAccepted();
+          accept(profile);
           includeNote(then);
         })
         .setNegativeButton(android.R.string.cancel, null)

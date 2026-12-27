@@ -2,14 +2,9 @@
 <PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto"
                   xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <EditTextPreference
-       android:defaultValue=""
-       android:key="@string/prefs_api_key"
-       android:persistent="false"
-       android:summary="@string/prefs_api_key_summary"
-       android:selectAllOnFocus="true"
-       android:singleLine="false"
-       android:title="API Key" />
+    <PreferenceCategory
+       android:key="@string/prefs_category_profiles_key"
+       android:title="@string/profiles_title" />
 
     <EditTextPreference
        android:defaultValue="@string/prefs_default_system_prompt"
@@ -18,24 +13,9 @@
        android:selectAllOnFocus="true"
        android:title="System Prompt" />
 
-    <EditTextPreference
-       android:defaultValue="@string/prefs_default_api_url"
-       android:key="@string/prefs_api_url_key"
-       android:selectAllOnFocus="true"
-       android:title="API Url" />
-
-    <Preference
-       android:key="@string/prefs_api_model_key"
-       android:title="@string/prefs_model_title" />
-
     <PreferenceCategory
        android:title="Misc"
        android:enabled="true">
-
-        <Preference
-           android:title="Generate API Key"
-           android:key="@string/prefs_register_key"
-           android:summary="Open registration page for Open AI Api Key" />
 
         <CheckBoxPreference
            android:title="@string/prefs_single_message_title"

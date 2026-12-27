@@ -2,12 +2,29 @@
     <string name="app_name">ZN AI Chat Plugin</string>
     <string name="prefs_system_prompt_key" translatable="false">prefs_system_prompt_key</string>
     <string name="prefs_user_selected_system_prompt_key" translatable="false">prefs_user_selected_system_prompt_key</string>
-    <string name="prefs_register_key" translatable="false">prefs_register_key</string>
     <string name="prefs_api_key" translatable="false">prefs_api_key</string>
     <string name="prefs_api_url_key" translatable="false">prefs_api_url_key</string>
-    <string name="prefs_default_api_url" translatable="false">https://api.openai.com</string>
     <string name="prefs_api_model_key" translatable="false">prefs_api_model_key</string>
     <string name="prefs_profiles_key" translatable="false">prefs_profiles_key</string>
+    <string name="model_dialog_failed_empty">Couldn\'t load the list (%1$s). Type the model\'s name.</string>
+    <string name="prefs_category_profiles_key" translatable="false">prefs_category_profiles_key</string>
+    <string name="profiles_title">Profiles</string>
+    <string name="profile_add">Add profile</string>
+    <string name="profile_name_title">Name</string>
+    <string name="profile_url_title">API Url</string>
+    <string name="profile_url_summary">Enter the server\'s address</string>
+    <string name="profile_key_title">API Key</string>
+    <string name="profile_key_set">Saved, encrypted on this device</string>
+    <string name="profile_key_empty">Not set. Leave empty if the server doesn\'t need one.</string>
+    <string name="profile_key_lost">The key can\'t be read on this device. Enter it again.</string>
+    <string name="profile_key_cleared">Enter the API key for the new server. The old one was removed.</string>
+    <string name="profile_key_page_title">Get an API key</string>
+    <string name="profile_delete">Delete profile</string>
+    <string name="profile_delete_title">Delete %1$s?</string>
+    <string name="profile_delete_message">Its API key is deleted too. Saved chats stay.</string>
+    <string name="profile_error_no_url">Enter the address of \u201c%1$s\u201d in Settings</string>
+    <string name="profile_error_no_model">Pick a model for \u201c%1$s\u201d in Settings</string>
+    <string name="profile_error_key_lost">Enter the API key of \u201c%1$s\u201d again in Settings</string>
     <string name="profile_edit">Edit profile</string>
     <string name="profile_no_model">No model picked</string>
     <string name="template_openai" translatable="false">OpenAI</string>
@@ -26,14 +43,12 @@
     <string name="prefs_single_message_summary">Only send single message. Don\'t send previous messages to server.</string>
     <string name="prefs_temperature_title">Temperature</string>
     <string name="prefs_migrated_key" translatable="false">prefs_migrated_key</string>
-    <string name="prefs_api_key_summary">Your key for the server below. Leave empty to use free AI from OVHcloud, or if your own server doesn\'t need a key.</string>
-    <string name="free_server_summary">Free AI from OVHcloud. Add an API key to use OpenAI, or enter another server.</string>
     <string name="prefs_free_server_accepted_key" translatable="false">prefs_free_server_accepted_key</string>
     <string name="free_server_title">Use free AI from OVHcloud?</string>
-    <string name="free_server_message">You haven\'t set an API key, so your messages are sent to OVHcloud\'s servers in the EU. If \u201cInclude this note\u201d is on, the note\u2019s text is sent too.\n\nOVHcloud says it doesn\'t store messages or train AI on them. It does log your IP address.\n\nThe free AI answers about 2 messages a minute. To use another server, add your API key in Settings.</string>
+    <string name="free_server_message">The Free AI profile is in use, so your messages are sent to OVHcloud\'s servers in the EU. If \u201cInclude this note\u201d is on, the note\u2019s text is sent too.\n\nOVHcloud says it doesn\'t store messages or train AI on them. It does log your IP address.\n\nThe free AI answers about 2 messages a minute. To use another server, add a profile in Settings.</string>
     <string name="free_server_ok">Use free AI</string>
-    <string name="free_server_limit">The free AI is busy. It answers about 2 messages a minute, shared by everyone on your network. Wait a minute and send again, or add your own API key in Settings.</string>
-    <string name="free_server_unavailable">The free AI isn\'t available (%1$s). Pick another model or add your own API key in Settings.</string>
+    <string name="free_server_limit">The free AI is busy. It answers about 2 messages a minute, shared by everyone on your network. Wait a minute and send again, or add a profile with your own API key in Settings.</string>
+    <string name="free_server_unavailable">The free AI isn\'t available (%1$s). Pick another model, or add a profile with your own API key in Settings.</string>
     <string name="free_model_summary">Newest Qwen model</string>
     <string name="prefs_model_title">Model</string>
     <string name="model_dialog_hint">Model name</string>
