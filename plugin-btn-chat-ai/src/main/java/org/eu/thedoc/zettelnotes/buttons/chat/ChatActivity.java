@@ -56,6 +56,7 @@ public class ChatActivity
   private ChipGroup mNoteChips;
   private ChatSettings mChatSettings;
   private boolean mMaterialYou;
+  private boolean mShowsStreaming;
 
   @Override
   public boolean onCreateOptionsMenu(Menu menu) {
@@ -422,6 +423,11 @@ public class ChatActivity
   }
 
   private void showStreaming(boolean streaming) {
+    if (streaming == mShowsStreaming) {
+      //called for each part of a reply, and a new icon lays out the whole screen again
+      return;
+    }
+    mShowsStreaming = streaming;
     mProgressIndicator.setVisibility(streaming ? View.VISIBLE : View.GONE);
     mSendButton.setIconResource(streaming ? R.drawable.ic_stop : R.drawable.ic_send);
     mSendButton.setContentDescription(getString(streaming ? R.string.chat_stop : R.string.chat_send));
