@@ -23,16 +23,19 @@ public class Chat {
   private final List<Message> messages;
   @SerializedName("noteName")
   private String noteName;
+  @SerializedName("server")
+  private String server;
 
   //also used by Gson
   public Chat() {
-    this(UUID.randomUUID().toString(), new ArrayList<>(), null);
+    this(UUID.randomUUID().toString(), new ArrayList<>(), null, null);
   }
 
-  private Chat(String id, List<Message> messages, String noteName) {
+  private Chat(String id, List<Message> messages, String noteName, String server) {
     this.id = id;
     this.messages = messages;
     this.noteName = noteName;
+    this.server = server;
   }
 
   /**
@@ -62,7 +65,7 @@ public class Chat {
       messages.add(chat.messages.get(i));
       messages.add(reply);
     }
-    return new Chat(chat.id, messages, chat.noteName);
+    return new Chat(chat.id, messages, chat.noteName, chat.server);
   }
 
   @NonNull
@@ -87,6 +90,21 @@ public class Chat {
 
   public void setNoteName(@Nullable String noteName) {
     this.noteName = noteName;
+  }
+
+  /**
+   * @param host where the messages go from now on
+   */
+  public void setServer(@NonNull String host) {
+    server = host;
+  }
+
+  /**
+   * @return true if going on with this chat would show the host earlier messages that went to another one
+   */
+  public boolean isNewServer(@NonNull String host) {
+    //a chat with failed replies only has nothing to send again
+    return !host.equals(server) && messages.stream().anyMatch(m -> m.getRole().equals(Message.ROLE_ASSISTANT) && m.getState() == State.DONE);
   }
 
   @NonNull

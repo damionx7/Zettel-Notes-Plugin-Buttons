@@ -49,6 +49,11 @@ public class ChatClient {
     mApiKey = apiKey == null ? "" : apiKey.trim();
   }
 
+  @NonNull
+  public String getHost() {
+    return mApiUrl.getHost();
+  }
+
   /**
    * Reads a streamed reply, passing each piece of text to the listener.
    *

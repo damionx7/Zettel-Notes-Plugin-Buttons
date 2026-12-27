@@ -131,6 +131,14 @@ public class ChatViewModel
   }
 
   /**
+   * @return true if the next message would send earlier ones to a server that has not seen them
+   * @throws IllegalArgumentException with a message for the user, if the profile can't be used
+   */
+  public boolean isNewServer() {
+    return !mChatSettings.isSingleMessage() && mChat.isNewServer(mChatSettings.newClient(mChatSettings.getProfile()).getHost());
+  }
+
+  /**
    * @param noteName name of the current note
    * @param noteText its text, or null without one. Sent only if {@link #isNoteIncluded()}
    * @throws IllegalArgumentException with a message for the user, if the settings can't be used
@@ -157,6 +165,7 @@ public class ChatViewModel
     if (noteName != null && !noteName.isBlank()) {
       mChat.setNoteName(noteName);
     }
+    mChat.setServer(client.getHost());
     mCall = call;
     save();
     notifyChanged();

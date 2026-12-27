@@ -199,11 +199,11 @@ public class ChatActivity
             .getText()
             .toString();
         if (!text.isBlank()) {
-          askBeforeFreeServer(() -> {
+          askBeforeFreeServer(() -> askBeforeNewServer(() -> {
             if (send(text)) {
               mEditText.setText("");
             }
-          });
+          }));
         }
       }
     });
@@ -214,7 +214,7 @@ public class ChatActivity
     chip.setText(title);
     chip.setOnClickListener(v -> {
       if (!mChatViewModel.isStreaming()) {
-        includeNote(() -> send(getString(prompt)));
+        includeNote(() -> askBeforeNewServer(() -> send(getString(prompt))));
       }
     });
     mNoteChips.addView(chip);
@@ -249,6 +249,30 @@ public class ChatActivity
           then.run();
         })
         .setNegativeButton(android.R.string.cancel, null)
+        .show();
+  }
+
+  /**
+   * Runs the action, after asking what to do with earlier messages if they went to another server.
+   */
+  private void askBeforeNewServer(Runnable then) {
+    try {
+      if (!mChatViewModel.isNewServer()) {
+        then.run();
+        return;
+      }
+    } catch (IllegalArgumentException e) {
+      ToastsHelper.showToast(this, e.getMessage());
+      return;
+    }
+    new MaterialAlertDialogBuilder(this)
+        .setTitle(R.string.new_server_title)
+        .setMessage(getString(R.string.new_server_message, mChatSettings.getProfile().getName()))
+        .setPositiveButton(R.string.menu_new_chat, (d, w) -> {
+          mChatViewModel.openChat(new Chat());
+          then.run();
+        })
+        .setNegativeButton(R.string.new_server_continue, (d, w) -> then.run())
         .show();
   }
 

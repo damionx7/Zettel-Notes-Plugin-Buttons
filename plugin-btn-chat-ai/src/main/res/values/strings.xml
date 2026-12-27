@@ -25,6 +25,9 @@
     <string name="profile_error_no_url">Enter the address of \u201c%1$s\u201d in Settings</string>
     <string name="profile_error_no_model">Pick a model for \u201c%1$s\u201d in Settings</string>
     <string name="profile_error_key_lost">Enter the API key of \u201c%1$s\u201d again in Settings</string>
+    <string name="new_server_title">Continue this chat?</string>
+    <string name="new_server_message">Its earlier messages went to another server. If you continue, they are sent to \u201c%1$s\u201d too.</string>
+    <string name="new_server_continue">Continue here</string>
     <string name="profile_edit">Edit profile</string>
     <string name="profile_no_model">No model picked</string>
     <string name="template_openai" translatable="false">OpenAI</string>
