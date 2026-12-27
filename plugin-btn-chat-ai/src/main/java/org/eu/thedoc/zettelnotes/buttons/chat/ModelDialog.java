@@ -82,6 +82,6 @@ public class ModelDialog
   @Override
   public void onModelsFailed(@NonNull String error) {
     mStatus.setText(mContext.getString(R.string.model_dialog_failed, error));
-    setModels(ModelList.FALLBACK);
+    setModels(mChatSettings.getFallbackModels());
   }
 }

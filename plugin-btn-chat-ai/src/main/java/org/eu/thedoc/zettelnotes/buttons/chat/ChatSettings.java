@@ -85,7 +85,7 @@ public class ChatSettings {
     String model = mPrefs.getString(key(R.string.prefs_api_model_key), "");
     if (model.equals(LEGACY_MODEL_CUSTOM)) {
       editor.putString(key(R.string.prefs_api_model_key), mPrefs.getString(key(R.string.prefs_custom_model_key), "").trim());
-    } else if (isOpenAi()) {
+    } else if (isOpenAi(getSavedUrl())) {
       editor.putString(key(R.string.prefs_api_model_key), ModelList.replaceRetired(model));
     }
     editor.remove(key(R.string.prefs_custom_model_key));
@@ -98,12 +98,34 @@ public class ChatSettings {
     editor.putBoolean(key(R.string.prefs_migrated_key), true).apply();
   }
 
-  private boolean isOpenAi() {
+  private static boolean isOpenAi(String url) {
     try {
-      return getApiUrl().isOpenAi();
+      return ApiUrl.parse(url).isOpenAi();
     } catch (IllegalArgumentException e) {
       return false;
     }
+  }
+
+  /**
+   * OpenAI does not work without a key, so the free server answers instead. Any other address is the user's choice.
+   */
+  static boolean isFreeServer(boolean hasApiKey, @NonNull String savedUrl) {
+    return !hasApiKey && isOpenAi(savedUrl);
+  }
+
+  public boolean isFreeServer() {
+    return isFreeServer(hasApiKey(), getSavedUrl());
+  }
+
+  /**
+   * Also true for a key that can't be read: its messages must not go to another server without the user knowing.
+   */
+  private boolean hasApiKey() {
+    return getApiKeyFile().exists() || !mPrefs.getString(key(R.string.prefs_api_key), "").isBlank();
+  }
+
+  private String getSavedUrl() {
+    return mPrefs.getString(key(R.string.prefs_api_url_key), "");
   }
 
   /**
@@ -111,7 +133,7 @@ public class ChatSettings {
    */
   @NonNull
   public ApiUrl getApiUrl() {
-    return ApiUrl.parse(mPrefs.getString(key(R.string.prefs_api_url_key), ""));
+    return ApiUrl.parse(isFreeServer() ? ApiUrl.FREE : getSavedUrl());
   }
 
   /**
@@ -124,12 +146,28 @@ public class ChatSettings {
 
   @NonNull
   public String getModel() {
-    String model = mPrefs.getString(key(R.string.prefs_api_model_key), "");
-    return model.isBlank() ? ModelList.DEFAULT : model;
+    boolean free = isFreeServer();
+    String model = mPrefs.getString(getModelKey(free), "");
+    return !model.isBlank() ? model : free ? ModelList.FREE_DEFAULT : ModelList.DEFAULT;
   }
 
   public void setModel(@NonNull String model) {
-    mPrefs.edit().putString(key(R.string.prefs_api_model_key), model.trim()).apply();
+    mPrefs.edit().putString(getModelKey(isFreeServer()), model.trim()).apply();
+  }
+
+  /**
+   * The free server has its own setting, so that adding or removing a key never leaves a model the server doesn't have.
+   */
+  private String getModelKey(boolean free) {
+    return key(free ? R.string.prefs_free_model_key : R.string.prefs_api_model_key);
+  }
+
+  /**
+   * Shown when the server's own list can't be loaded.
+   */
+  @NonNull
+  public List<String> getFallbackModels() {
+    return isFreeServer() ? ModelList.FREE_FALLBACK : ModelList.FALLBACK;
   }
 
   public boolean isSingleMessage() {
