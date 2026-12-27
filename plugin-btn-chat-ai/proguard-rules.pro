@@ -6,8 +6,3 @@
 
 # The app's classes win on a name clash, so short names (a, b, ...) would load the app's class.
 -dontobfuscate
-
-# com.cjcrafter:openai builds its JSON by reflection (Jackson). Remove with the library.
--keep class com.cjcrafter.openai.** { *; }
--keep class com.fasterxml.jackson.** { *; }
--dontwarn java.beans.**
