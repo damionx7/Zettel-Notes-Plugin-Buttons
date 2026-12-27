@@ -17,13 +17,10 @@
        app:layout_constraintEnd_toEndOf="parent"
        app:layout_constraintTop_toTopOf="parent" />
 
-    <ListView
-       android:id="@+id/list_view"
+    <androidx.recyclerview.widget.RecyclerView
+       android:id="@+id/message_list"
        android:layout_width="match_parent"
        android:layout_height="0dp"
-       android:divider="@null"
-       android:stackFromBottom="true"
-       android:transcriptMode="alwaysScroll"
        app:layout_constraintStart_toStartOf="parent"
        app:layout_constraintEnd_toEndOf="parent"
        app:layout_constraintTop_toTopOf="parent"
@@ -33,7 +30,7 @@
        android:id="@+id/textInputLayout"
        android:layout_width="match_parent"
        android:layout_height="wrap_content"
-       app:layout_constraintTop_toBottomOf="@id/list_view"
+       app:layout_constraintTop_toBottomOf="@id/message_list"
        app:layout_constraintStart_toStartOf="parent"
        app:layout_constraintEnd_toEndOf="parent">
 
