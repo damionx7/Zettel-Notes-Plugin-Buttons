@@ -1,6 +1,7 @@
 package org.eu.thedoc.zettelnotes.buttons.chat;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 public class Message {
 
@@ -10,10 +11,18 @@ public class Message {
 
   private final String role;
   private String content;
+  private State state;
+  //error or hint shown under the text
+  private String notice;
 
   public Message(@NonNull String role, @NonNull String content) {
+    this(role, content, State.DONE);
+  }
+
+  public Message(@NonNull String role, @NonNull String content, @NonNull State state) {
     this.role = role;
     this.content = content;
+    this.state = state;
   }
 
   @NonNull
@@ -28,5 +37,25 @@ public class Message {
 
   public void setContent(@NonNull String content) {
     this.content = content;
+  }
+
+  @NonNull
+  public State getState() {
+    return state;
+  }
+
+  @Nullable
+  public String getNotice() {
+    return notice;
+  }
+
+  public void finish(@NonNull State state, @NonNull String content, @Nullable String notice) {
+    this.state = state;
+    this.content = content;
+    this.notice = notice;
+  }
+
+  public enum State {
+    DONE, STREAMING, FAILED
   }
 }
