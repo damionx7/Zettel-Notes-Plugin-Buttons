@@ -1,21 +1,13 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# Zettel Notes finds this class by name (BasePlugin in the app) and creates it.
+-keep class org.eu.thedoc.zettelnotes.buttons.chat.Button { <init>(); }
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Shared with the app, whose copy is the one used at runtime: don't rename or inline it.
+-keep class androidx.activity.result.ActivityResult { *; }
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# The app's classes win on a name clash, so short names (a, b, ...) would load the app's class.
+-dontobfuscate
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# com.cjcrafter:openai builds its JSON by reflection (Jackson). Remove with the library.
+-keep class com.cjcrafter.openai.** { *; }
+-keep class com.fasterxml.jackson.** { *; }
+-dontwarn java.beans.**
