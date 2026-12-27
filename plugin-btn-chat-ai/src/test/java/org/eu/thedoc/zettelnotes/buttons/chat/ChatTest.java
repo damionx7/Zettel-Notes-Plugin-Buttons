@@ -1,6 +1,7 @@
 package org.eu.thedoc.zettelnotes.buttons.chat;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -28,6 +29,21 @@ class ChatTest {
     assertEquals(2, loaded.getMessages().size());
     assertEquals(State.FAILED, loaded.getMessages().get(1).getState());
     assertEquals("HTTP 500", loaded.getMessages().get(1).getNotice());
+  }
+
+  @Test
+  void asksOnlyWhenAnsweredMessagesWouldReachAnotherServer() {
+    Chat chat = new Chat();
+    assertFalse(chat.isNewServer("a.com"));
+
+    chat.setServer("a.com");
+    add(chat, "Hi", "", State.FAILED);
+    assertFalse(chat.isNewServer("b.com"));
+
+    add(chat, "Hi", "Hello", State.DONE);
+    assertFalse(chat.isNewServer("a.com"));
+    assertTrue(chat.isNewServer("b.com"));
+    assertFalse(Chat.fromJson(chat.toJson()).isNewServer("a.com"));
   }
 
   @Test
