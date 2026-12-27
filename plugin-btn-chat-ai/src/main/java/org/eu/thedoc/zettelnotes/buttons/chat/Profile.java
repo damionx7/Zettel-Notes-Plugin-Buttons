@@ -64,6 +64,10 @@ public class Profile {
 
   @Nullable
   private static String getHost(String url) {
+    if (url.isBlank()) {
+      //not filled in yet; ApiUrl would take it as OpenAI's
+      return null;
+    }
     try {
       return ApiUrl.parse(url).getHost();
     } catch (IllegalArgumentException e) {
@@ -119,7 +123,7 @@ public class Profile {
     if (isFree()) {
       return ModelList.FREE_DEFAULT;
     }
-    return ApiUrl.isOpenAi(url) ? ModelList.DEFAULT : "";
+    return !url.isBlank() && ApiUrl.isOpenAi(url) ? ModelList.DEFAULT : "";
   }
 
   public void setModel(@NonNull String model) {

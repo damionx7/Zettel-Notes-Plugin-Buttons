@@ -152,11 +152,20 @@ public class ProfileStore {
    */
   public void setApiKey(@NonNull Profile profile, @NonNull String apiKey) throws IOException, GeneralSecurityException {
     if (apiKey.isBlank()) {
-      deleteApiKeyFile(profile);
-    } else {
-      SecretStore.write(getApiKeyFile(profile), apiKey.trim());
+      deleteApiKey(profile);
+      return;
     }
-    profile.setKeySet(!apiKey.isBlank());
+    SecretStore.write(getApiKeyFile(profile), apiKey.trim());
+    profile.setKeySet(true);
+    save(profile);
+  }
+
+  /**
+   * Saves the profile too.
+   */
+  public void deleteApiKey(@NonNull Profile profile) {
+    deleteApiKeyFile(profile);
+    profile.setKeySet(false);
     save(profile);
   }
 
