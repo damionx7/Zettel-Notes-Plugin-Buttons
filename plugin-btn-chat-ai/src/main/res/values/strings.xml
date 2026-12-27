@@ -8,6 +8,8 @@
     <string name="prefs_default_api_url" translatable="false">https://api.openai.com</string>
     <string name="prefs_api_model_key" translatable="false">prefs_api_model_key</string>
     <string name="prefs_profiles_key" translatable="false">prefs_profiles_key</string>
+    <string name="profile_edit">Edit profile</string>
+    <string name="profile_no_model">No model picked</string>
     <string name="template_openai" translatable="false">OpenAI</string>
     <string name="template_claude" translatable="false">Claude</string>
     <string name="template_gemini" translatable="false">Gemini</string>
