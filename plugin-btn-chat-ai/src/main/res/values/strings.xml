@@ -14,4 +14,6 @@
     <string name="prefs_single_message_title">Single Message</string>
     <string name="prefs_single_message_summary">Only send single message. Don\'t send previous messages to server.</string>
     <string name="prefs_temperature_title">Temperature</string>
+    <string name="prefs_migrated_key" translatable="false">prefs_migrated_key</string>
+    <string name="chat_reply_incomplete">The reply stopped early and may be incomplete</string>
 </resources>
