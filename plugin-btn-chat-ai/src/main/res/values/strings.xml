@@ -23,4 +23,7 @@
     <string name="model_dialog_loaded">Pick a model or type its name.</string>
     <string name="model_dialog_failed">Couldn\'t load the list (%1$s). Pick one of these or type a name.</string>
     <string name="chat_reply_incomplete">The reply stopped early and may be incomplete</string>
+    <string name="prefs_material_you_key" translatable="false">prefs_material_you_key</string>
+    <string name="prefs_material_you_title">Material You colours</string>
+    <string name="prefs_material_you_summary">Use colours from your wallpaper</string>
 </resources>

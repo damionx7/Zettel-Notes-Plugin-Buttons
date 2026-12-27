@@ -50,6 +50,7 @@ public class ChatActivity
 
   private TextInputEditText mEditText;
   private ChatSettings mChatSettings;
+  private boolean mMaterialYou;
 
   @Override
   public boolean onCreateOptionsMenu(Menu menu) {
@@ -85,10 +86,11 @@ public class ChatActivity
   @Override
   protected void onCreate(
       @Nullable Bundle savedInstanceState) {
+    mChatSettings = new ChatSettings(this);
+    mChatSettings.applyTheme(this);
+    mMaterialYou = mChatSettings.isMaterialYou();
     super.onCreate(savedInstanceState);
     setContentView(R.layout.activity_main);
-
-    mChatSettings = new ChatSettings(this);
 
     mEditText = findViewById(R.id.edit_text);
     mEditText.setText(getTextSelected());
@@ -116,6 +118,15 @@ public class ChatActivity
         sendMessage(new Message(Message.ROLE_USER, text));
       }
     });
+  }
+
+  @Override
+  protected void onResume() {
+    super.onResume();
+    if (mMaterialYou != mChatSettings.isMaterialYou()) {
+      //changed in the settings
+      recreate();
+    }
   }
 
   private void showPromptSelectDialog() {
