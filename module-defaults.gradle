@@ -18,6 +18,8 @@ subprojects { subproject ->
 
     ext {
         packageName = ''
+        // set to true in a plugin whose proguard-rules.pro keeps what Zettel Notes loads
+        shrinkCode = false
 
         appVersionCode = ((versionMajor * 10000 + versionMinor * 100 + versionPatch) * 100 + (System.getenv("RELEASE_SEQ") ?: "0").toInteger())
         appVersionName =  "${versionMajor}.${versionMinor}.${versionPatch}"
@@ -63,8 +65,8 @@ subprojects { subproject ->
                     }
                     release {
                         signingConfig signingConfigs.config
-                        // disable proguard for plugin system to work
-                        minifyEnabled false
+                        // off by default: without keep rules the plugin system can't load the plugin
+                        minifyEnabled subproject.shrinkCode
                         debuggable false
                         proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
                     }
