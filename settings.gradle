@@ -22,6 +22,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "Zettel Notes Plugins"
 include ':basemodule'
+include ':tinyasr'
 
 include ':plugin-alarm'
 include ':plugin-btn-anki'
