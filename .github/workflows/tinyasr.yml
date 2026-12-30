@@ -1,0 +1,32 @@
+name: TinyASR library
+
+# Manual: builds tinyasr/src/main/jniLibs from source, uploads the result, and fails if the committed libraries differ from it.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install NDK r28c
+        run: |
+          curl -sSfo "$RUNNER_TEMP/ndk.zip" https://dl.google.com/android/repository/android-ndk-r28c-linux.zip
+          echo "a7b54a5de87fecd125a17d54f73c446199e72a64  $RUNNER_TEMP/ndk.zip" | sha1sum -c
+          unzip -q "$RUNNER_TEMP/ndk.zip" -d "$RUNNER_TEMP"
+
+      - name: Build
+        run: ANDROID_NDK_HOME="$RUNNER_TEMP/android-ndk-r28c" tinyasr/native/build.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jniLibs
+          path: tinyasr/src/main/jniLibs
+
+      - name: Compare with the committed libraries
+        run: git diff --exit-code --stat -- tinyasr/src/main/jniLibs
