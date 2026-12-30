@@ -1,0 +1,6 @@
+<resources>
+    <style name="DictationPopupTheme" parent="AppThemeTransparent">
+        <item name="android:windowCloseOnTouchOutside">false</item>
+        <item name="android:windowSoftInputMode">adjustResize</item>
+    </style>
+</resources>
