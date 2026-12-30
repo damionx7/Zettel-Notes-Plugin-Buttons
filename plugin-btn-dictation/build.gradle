@@ -1,0 +1,17 @@
+plugins {
+    alias libs.plugins.android.application
+}
+
+packageName = "org.eu.thedoc.zettelnotes.buttons.dictation"
+
+android {
+    defaultConfig {
+        ndk {
+            abiFilters 'arm64-v8a', 'x86_64'
+        }
+    }
+}
+
+dependencies {
+    implementation project(':tinyasr')
+}
