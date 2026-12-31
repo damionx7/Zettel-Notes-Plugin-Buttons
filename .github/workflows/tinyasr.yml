@@ -1,6 +1,6 @@
 name: TinyASR library
 
-# Manual: builds tinyasr/src/main/jniLibs from source, uploads the result, and fails if the committed libraries differ from it.
+# Manual: builds plugin-btn-dictation/src/main/jniLibs from source, uploads the result, and fails if the committed libraries differ from it.
 
 on:
   workflow_dispatch:
@@ -21,12 +21,12 @@ jobs:
           unzip -q "$RUNNER_TEMP/ndk.zip" -d "$RUNNER_TEMP"
 
       - name: Build
-        run: ANDROID_NDK_HOME="$RUNNER_TEMP/android-ndk-r28c" tinyasr/native/build.sh
+        run: ANDROID_NDK_HOME="$RUNNER_TEMP/android-ndk-r28c" plugin-btn-dictation/native/build.sh
 
       - uses: actions/upload-artifact@v4
         with:
           name: jniLibs
-          path: tinyasr/src/main/jniLibs
+          path: plugin-btn-dictation/src/main/jniLibs
 
       - name: Compare with the committed libraries
-        run: git diff --exit-code --stat -- tinyasr/src/main/jniLibs
+        run: git diff --exit-code --stat -- plugin-btn-dictation/src/main/jniLibs
